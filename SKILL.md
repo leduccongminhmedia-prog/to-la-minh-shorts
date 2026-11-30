@@ -25,10 +25,9 @@ Làm việc **ngay trong thư mục `tlm`** (code tự tìm `assets/`). Không c
 | `hieu_ung_chu.py` | Chữ/emoji/nhãn tên bật ra trên khung: `tag()`, `pop()`, `sprite()` |
 | `ket_logo.py` | Đoạn kết logo có sẵn: `outro_frame(t)`, `OUTRO_DUR`, `OUTRO_SFX` (mục E) |
 | `ep_mau.py` | Khuôn một tập ngắn: cảnh, máy quay, giật zoom, render song song, ghép. Chép thành `epN.py` rồi sửa |
-| `episodes/biet_danh/` | Tập "Biệt danh động vật" hoàn chỉnh: `ep_bietdanh.py` (24 cảnh + kết logo), `ghep_giong.py` (ghép giọng + tiếng mèo thật + phụ đề), `chen_phu_de.py`. Khuôn tốt nhất cho tập mới |
 | `subs.py` | Phụ đề 1 dòng, tối đa 4 chữ, từ khóa đỏ mận |
 | `xem_thu.py` | Vẽ bảng xem thử: `python3 xem_thu.py nhan_vat | ban_do | mat` |
-| `assets/faces/` | 24 biểu cảm × kiểu mắt a/b/c (PNG); kiểu d vẽ bằng code. Bảng: `assets/bang_bieu_cam.png`, `assets/bang_bieu_cam_d.jpg` |
+| `assets/bang_bieu_cam_d.jpg` | Bảng 24 biểu cảm (mặt vẽ bằng code, không cần file ảnh mặt) |
 | `assets/bang_nhan_vat.jpg`, `assets/bang_ban_do.jpg` | Ảnh xem nhanh nhân vật và bối cảnh có sẵn |
 | `assets/sfx/` | 118 file .wav + `danh_sach.md` + `nghe_thu.html` (mở trên điện thoại, bấm nghe, có ô tìm) |
 | `assets/sfx_that/` | 127 âm thanh thật CC0/MIT tải từ GitHub (wyzowl/sfx-kit, Kenney, Zulubo, Adafruit) + file người dùng gửi (`meo_that`). Nguồn, giấy phép: `NGUON.md`, `giay_phep/` |
@@ -61,13 +60,13 @@ Làm việc **ngay trong thư mục `tlm`** (code tự tìm `assets/`). Không c
 ## Quy trình một tập (tạo task list)
 
 1. **Kịch bản + danh sách cảnh quay** (mục A), ghi biểu cảm và hiệu ứng âm thanh cho từng cảnh. Người dùng nói "làm luôn"/"hoàn thiện" thì làm luôn.
-2. **Lấy repo** (mục 0). Tập mới: chép `episodes/biet_danh/ep_bietdanh.py` thành `epN.py` (đã có kết logo, nhãn tên, chữ hiệu ứng, chia 2 tiến trình), xóa cảnh cũ, viết cảnh mới. Ưu tiên dùng `bando` và `npc` có sẵn.
+2. **Lấy repo** (mục 0). Tập mới: chép `ep_mau.py` thành `epN.py` (khuôn có sẵn cảnh, máy quay, giật zoom, render song song; thêm đoạn kết logo bằng `ket_logo.py`, nhãn tên/chữ hiệu ứng bằng `hieu_ung_chu.py`), xóa cảnh cũ, viết cảnh mới. Ưu tiên dùng `bando` và `npc` có sẵn.
 3. **Dựng cảnh** trong `epN.py`. Vẽ thử 10–20 khung quan trọng thành contact sheet (`python3 epN.py sheet k:t k:t …`, `SCALE=0.3 SRES=768`), xem, sửa (lún/lơ lửng, che mặt, quá tối, sai biểu cảm, nhân vật quay lưng, khung cắt đầu).
 4. **Bản xem nhanh** (mục B1): ~4 phút cho 60 giây, đã có hiệu ứng âm thanh + nhạc, gửi người dùng.
 5. **Render bản thật** (~35–40 phút cho 60 giây), chạy nền rồi chờ bằng vòng `sleep` ≤ 9 phút mỗi lần (không trả lời khi chưa xong, tiến trình nền bị dừng sau khi trả lời).
 6. **Giao bản chưa có giọng** + `phu_de_*.txt` (chỉ lời dẫn, mỗi câu một dòng, giữ dấu câu; dán nội dung vào chat trong khối code) + `*_loi_doc.txt` (theo cảnh, giây bắt đầu mỗi câu).
 7. **Người dùng gửi giọng** (và file âm thanh thật nếu có) → ghép (mục C), chèn phụ đề (~1 phút, không render lại 3D), trộn nhạc + hiệu ứng (mục D).
-8. **Kiểm tra** (mục F), gửi bằng SendUserFile (`display: render`). Lưu `epN.py`, lời đọc, phụ đề, script ghép vào `episodes/<tên>/`, gửi zip cho người dùng đưa lên repo.
+8. **Kiểm tra** (mục F), gửi bằng SendUserFile (`display: render`). Gửi kèm lời đọc và phụ đề cho người dùng.
 
 ## A. Kịch bản & máy quay
 
@@ -127,11 +126,11 @@ Quy tắc dựng cảnh:
 | nghĩ, có ý, nghi | `thinking`, `idea`, `doubt`, `determined` |
 | ngượng, buồn ngủ | `embarrassed`, `sleepy` |
 
-Tên tiếng Việt cũng dùng được (`"ngac_nhien"`, `"khoc"`, `"nhay_mat"`…, xem `EXPR_ALIAS`). Kiểu mặt (`face_style` / `mat` trong `look`): `a` mắt đen bóng (Minh dùng `a`), `b` mắt chấm, `c` mắt anime, **`d` mắt tròn to kiểu hoạt hình** (vẽ bằng code, đủ 24 biểu cảm). Thêm chi tiết bằng `+`: `kinh`, `kinh_vuong`, `kinh_den`, `mi`, `ria`, `ria_trang`, `rau`, `ma_hong`, `tan_nhang` (vd. `"d+kinh+mi"`). Đổi biểu cảm trong cảnh: `expr="surprised" if t < 0.9 else "laugh"`.
+Tên tiếng Việt cũng dùng được (`"ngac_nhien"`, `"khoc"`, `"nhay_mat"`…, xem `EXPR_ALIAS`). Kiểu mặt (`face_style` / `mat` trong `look`): `a` mặt cổ điển vẽ bằng code (Minh dùng `a`), **`d` mắt tròn to kiểu hoạt hình** (vẽ bằng code, đủ 24 biểu cảm). Thêm chi tiết bằng `+`: `kinh`, `kinh_vuong`, `kinh_den`, `mi`, `ria`, `ria_trang`, `rau`, `ma_hong`, `tan_nhang` (vd. `"d+kinh+mi"`). Đổi biểu cảm trong cảnh: `expr="surprised" if t < 0.9 else "laugh"`.
 
 ## B3. Phụ đề `subs.py`
 
-Mỗi đoạn nói khai báo `(giây đặt trên video, [(src_s, src_e)], "chữ")` (mốc trên file giọng **gốc**). `SB.build(lines, [])` chia cụm ≤4 chữ, đổi mốc theo 1.15x (truyền `[]` để phụ đề không bị cắt ở ranh giới cảnh khi câu nói kéo sang cảnh sau); `SB.draw(frame_rgba, t, subs)`. Từ khóa `*từ*` (dấu câu sau từ khóa vẫn đúng: `*lâm*.`); ngắt cụm thủ công bằng `/`. Bỏ phụ đề cho câu đã có chữ trên màn hình (vd. "MEO!") và cho đoạn kết logo. Chèn lên video có sẵn: `chen_phu_de.py hinh.mp4 ra.mp4` (đọc `subs_*.json`).
+Mỗi đoạn nói khai báo `(giây đặt trên video, [(src_s, src_e)], "chữ")` (mốc trên file giọng **gốc**). `SB.build(lines, [])` chia cụm ≤4 chữ, đổi mốc theo 1.15x (truyền `[]` để phụ đề không bị cắt ở ranh giới cảnh khi câu nói kéo sang cảnh sau); `SB.draw(frame_rgba, t, subs)`. Từ khóa `*từ*` (dấu câu sau từ khóa vẫn đúng: `*lâm*.`); ngắt cụm thủ công bằng `/`. Bỏ phụ đề cho câu đã có chữ trên màn hình (vd. "MEO!") và cho đoạn kết logo.
 
 ## B4. Hiệu ứng âm thanh `sfx.py` — thư viện có sẵn
 
@@ -171,7 +170,7 @@ P += npc(base, look=dict(CAST["hoc_sinh_nam"], shirt=(200, 60, 60), toc="xoan"))
 - `CAST` có sẵn: `hoc_sinh_nam`, `hoc_sinh_nu` (áo trắng + khăn quàng đỏ), `ban_than` (áo kẻ, mũ len, tai nghe, quần đùi), `lop_truong` (áo bóng chày chữ L), `co_giao` (cardigan, thẻ đeo), `thay_giao` (sơ mi cà vạt, kính), `bac_nong_dan` (yếm, nón lá, ria), `ba_ngoai` (tạp dề, kính, búi tóc bạc), `ong_ngoai` (mũ nồi, ria trắng), `nha_khoa_hoc` (áo blouse, kính bảo hộ), `bac_si` (ống nghe), `thi_truong` (vest, dây đeo chéo, mũ rộng vành), `dj`, `doanh_nhan` (vest, tóc bob), `be_gai`, `vo_si` (võ phục, đai), `dau_bep`, `cong_nhan` (áo phản quang, mũ bảo hộ), `ten_trom` (hoodie đen, mũ len, kính đen). Xem `assets/bang_nhan_vat.jpg`.
 - Khóa của `look`: `skin, shirt, ao, sleeve, sleeves, pants, quan ("long"/"shorts"/"vay"), vay, shoes, hair, toc, mu, mu_mau, acc, phu_kien, mat, scale, chu, mau2, mau3, blouse, tap_de, outfit`.
 - `ao`: tron, so_mi, ke_ngang, cham_bi, bong_chay, cardigan, vest, blouse_lab, yem, tap_de, dong_phuc, vo_phuc, ao_bep, ao_phan_quang, hoodie_tron (áo có nếp gấp ">" ở tay, cổ, nút, túi). `toc`: ngan, re_ngoi, xoan, xu, bob, buoc_hai_ben, duoi_ngua, bui, bui_roi, dai, dinh, troc. `mu`: mu_len, mu_noi, non_la, mu_rong_vanh, mu_bao_ho, mu_dau_bep, cap, tophat. `acc` (3D): tai_nghe, kinh_tren_dau, kinh_bao_ho, tui_xach. `phu_kien` (vẽ trên áo): khan_quang_do, day_deo_the, vong_ngoc, deo_cheo, ca_vat, no, ong_nghe, dai_vo, but.
-- Tai/đuôi động vật, cánh: viết hàm phụ trong `epN.py` như `ears()`, `squirrel_tail()`, `wings()` trong `episodes/biet_danh/ep_bietdanh.py`.
+- Tai/đuôi động vật, cánh: viết hàm phụ trong `epN.py` như `ears()`, `tail()`, `wings()`.
 
 ## B6. Bối cảnh `bando.py`
 
@@ -179,7 +178,7 @@ Dựng sẵn (gọi một lần ở mức module): `PHO(dem=)` (đường vạch
 
 Đạo cụ lẻ: `duong`, `vach_qua_duong`, `den_long(on=)`, `cay_thu(mau=THU|XANH)`, `cay_thong`, `bui_cay`, `nha_ong(tang=, garage=, lit=)`, `cua_hang(ten=, mai_hien=)`, `toa_nha(ten=, thap=)`, `thap_dong_ho`, `oto(mau=)`, `xe_buyt(ten=)`, `hop_thu`, `ghe_cong_vien`, `thung_rac`, `tru_cuu_hoa`, `hang_rao_trang`, `doi`, `ho_nuoc`, `cau_go`, `ro_bong_ro`, `dai_phun_nuoc`, `bang_ron`, `bien` (biển chữ có emoji), `phong`, `cua_so_tuong`, `ke_sach`, `ban_hoc`, `ghe`, `giuong`, `tu_do`, `bang_trang`, `tranh`, `tham`, `chau_cay`, `dong_ho_tuong`. Chữ trên biển là tiếng Việt, tên tự đặt (không dùng tên thật của nơi khác).
 
-## C. Ghép giọng đọc (khuôn: `episodes/biet_danh/ghep_giong.py`)
+## C. Ghép giọng đọc
 
 1. `ffmpeg -i vo.mp3 -vn -ac 1 -ar 44100 vo.wav`; `silencedetect=noise=-35dB:d=0.25` → các đoạn nói (in số đoạn, thời lượng).
 2. Khớp đoạn với câu theo thứ tự và độ dài (~0,2 giây/âm tiết gốc); câu có dấu phẩy thường tách 2–4 đoạn. Viết bảng `MAP = [(chỉ số đoạn, chữ phụ đề từng đoạn), …]` theo `LINES` của tập; `assert` tổng số đoạn khớp. Nói rõ giả định với người dùng.
@@ -224,4 +223,3 @@ Lỗi đã gặp:
 
 - Workspace thường chỉ có numpy, OpenCV, PIL, scipy, ffmpeg (có libmp3lame); không cài thêm gói được. Font Inter/InterDisplay ở `/usr/share/fonts/opentype/inter/`; emoji Noto ở `/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf` (vẽ cỡ 109 rồi resize).
 - Repo công khai nên `git clone` chạy được mà không cần nối GitHub; đẩy lên repo thì người dùng tự làm.
-- File trong workspace mất khi sang phiên mới: lưu mọi thứ của tập vào `episodes/<tên>/` (gửi người dùng đưa lên repo).

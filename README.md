@@ -9,12 +9,10 @@ Kho code và tài nguyên của kênh "Tớ Là Minh" (repo đang để Public).
 - `sfx.py` – 118 hiệu ứng âm thanh + trộn theo mốc thời gian; `assets/sfx/` đã có sẵn file .wav, `danh_sach.md`, `nghe_thu.html`
 - `hieu_ung_chu.py` – chữ, emoji, nhãn tên bật ra trên khung hình
 - `ket_logo.py` – đoạn kết logo "Hãy nhớ FOLLOW nhé!"
-- `ep_mau.py` – khuôn một tập ngắn; `episodes/biet_danh/` – tập "Biệt danh động vật" hoàn chỉnh (khuôn tốt nhất cho tập mới)
+- `ep_mau.py` – khuôn một tập ngắn
 - `subs.py` – phụ đề 1 dòng, tối đa 4 chữ, từ khóa đỏ mận
 - `xem_thu.py` – vẽ bảng xem thử nhân vật / bối cảnh / biểu cảm
-- `tach_bieu_cam.py` – tách biểu cảm từ `assets/bieu_cam_goc.jpg`
 - `vi_du_canh_pho.py` – cảnh phố mẫu (kiểu cũ)
-- `assets/faces/` – 24 biểu cảm × 3 kiểu mắt; `assets/bang_bieu_cam.png`, `assets/bang_bieu_cam_d.jpg`
 - `assets/bang_nhan_vat.jpg`, `assets/bang_ban_do.jpg` – ảnh xem nhanh nhân vật và bối cảnh
 - `assets/sfx_that/` – 127 âm thanh thật CC0/MIT từ GitHub (wyzowl/sfx-kit, Kenney, Zulubo, Adafruit) + `meo_that`; nguồn và giấy phép trong `NGUON.md`, `giay_phep/`
 - `nhap_sfx_that.py` – nhập thêm âm thật từ repo GitHub
