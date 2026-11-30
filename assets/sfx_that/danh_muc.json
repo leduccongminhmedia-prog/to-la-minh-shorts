@@ -1,0 +1,1017 @@
+{
+ "meo_that": {
+  "nhom": "Động vật",
+  "mo": "mèo kêu thật (người dùng gửi)",
+  "nguon": "người dùng gửi",
+  "giay_phep": "người dùng tự quyết",
+  "file": ""
+ },
+ "luot_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "lướt qua vừa, chuyển cảnh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "whooshes/whoosh-medium-medium.wav"
+ },
+ "luot_nhanh_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "lướt nhanh, mạnh (lia máy)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "whooshes/whoosh-fast-hard.wav"
+ },
+ "luot_tram_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "lướt chậm, nặng, đuôi dài",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "whooshes/whoosh-slow-hard.wav"
+ },
+ "vut_gio_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "vút qua như que quất gió",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "swishes-and-zips/swish-medium.wav"
+ },
+ "vut_vao_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "vụt vào, dừng lại",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "swishes-and-zips/zip-in-medium.wav"
+ },
+ "vut_di_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "vụt đi mất",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "swishes-and-zips/zip-out-medium.wav"
+ },
+ "vuot_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "vuốt màn hình",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "swipes/swipe-medium-firm.wav"
+ },
+ "hut_nguoc_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "hút ngược dồn vào cú cắt",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "reverse-whooshes/reverse-whoosh-medium-strong.wav"
+ },
+ "cang_thang_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "dâng lên 2 giây trước cú lật",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "risers-and-fallers/riser-2s-strong.wav"
+ },
+ "ha_xuong_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "hạ xuống sau cao trào",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "risers-and-fallers/faller-1s-strong.wav"
+ },
+ "zoom_vao_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "zoom vào (giật zoom)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "bounce-spin-zoom/move-zoom-in.wav"
+ },
+ "zoom_ra_that": {
+  "nhom": "Chuyển cảnh",
+  "mo": "zoom ra",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "bounce-spin-zoom/move-zoom-out.wav"
+ },
+ "dam_manh_that": {
+  "nhom": "Va chạm",
+  "mo": "cú nện chắc, mạnh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "impacts/impact-heavy-hard.wav"
+ },
+ "cop_that": {
+  "nhom": "Va chạm",
+  "mo": "cốc! vật vừa rơi xuống gỗ",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "impacts/impact-medium-firm.wav"
+ },
+ "roi_that": {
+  "nhom": "Va chạm",
+  "mo": "rơi phịch xuống chỗ mềm",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "impacts/impact-heavy-soft.wav"
+ },
+ "roi_nhe_that": {
+  "nhom": "Va chạm",
+  "mo": "vật nhỏ đặt xuống bàn",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "impacts/impact-light-firm.wav"
+ },
+ "va_dap_that": {
+  "nhom": "Va chạm",
+  "mo": "va đập sâu, rung",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "impacts/impact-deep-hard.wav"
+ },
+ "trong_dien_anh_that": {
+  "nhom": "Va chạm",
+  "mo": "trống lớn kiểu phim (câu chốt)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "cinematic-hits/cinematic-drum-big.wav"
+ },
+ "dong_sam_that": {
+  "nhom": "Va chạm",
+  "mo": "cửa lớn đóng sầm trong sảnh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "cinematic-hits/cinematic-slam-big.wav"
+ },
+ "kim_loai_that": {
+  "nhom": "Va chạm",
+  "mo": "thép va mạnh ngân dài",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "cinematic-hits/cinematic-metal-big.wav"
+ },
+ "sam_that": {
+  "nhom": "Va chạm",
+  "mo": "sấm sét",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "cinematic-hits/cinematic-thunder-big.wav"
+ },
+ "bum_that": {
+  "nhom": "Va chạm",
+  "mo": "bùm trầm to",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "booms-and-bass/boom-hit-strong.wav"
+ },
+ "tut_tram_that": {
+  "nhom": "Va chạm",
+  "mo": "tụt trầm (sự thật phũ phàng)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "booms-and-bass/bass-sub-drop-medium.wav"
+ },
+ "rung_dat_that": {
+  "nhom": "Va chạm",
+  "mo": "mặt đất rung, sấm xa",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "booms-and-bass/bass-rumble-medium.wav"
+ },
+ "bum_dien_anh_that": {
+  "nhom": "Va chạm",
+  "mo": "bùm điện ảnh",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/misc_cineboom.wav"
+ },
+ "bat_ra_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bật ra (chữ, nhãn tên)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "pops/pop-medium-in.wav"
+ },
+ "bat_ra_to_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bật ra to, tròn",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "pops/pop-large-in.wav"
+ },
+ "bat_ra_nho_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bật ra nhỏ, sáng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "pops/pop-small-in.wav"
+ },
+ "bien_mat_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "biến mất (pop chìm xuống)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "pops/pop-medium-out.wav"
+ },
+ "bong_bong_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bong bóng bloop",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "pops/pop-large-bubble.wav"
+ },
+ "bum_khoi_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bụp! biến mất trong làn khói",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "appear-and-vanish/appear-poof.wav"
+ },
+ "no_tung_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "nổ tung văng mảnh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "appear-and-vanish/appear-burst.wav"
+ },
+ "hien_ra_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "hiện ra từ hạt sáng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "appear-and-vanish/appear-materialise.wav"
+ },
+ "tan_bien_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "tan thành hạt bay đi",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "appear-and-vanish/appear-dissolve.wav"
+ },
+ "lat_the_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "lật thẻ nhanh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "appear-and-vanish/appear-flip-quick.wav"
+ },
+ "bong_nay_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bóng cao su nảy bonk bonk",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "bounce-spin-zoom/move-bounce.wav"
+ },
+ "lo_xo_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "lò xo boing rung",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "bounce-spin-zoom/move-spring.wav"
+ },
+ "xoay_tit_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "xoay tít rồi dừng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "bounce-spin-zoom/move-spin.wav"
+ },
+ "xi_hoi_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bóng bay xì hơi (thất bại hài)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shape-changes/transform-deflate.wav"
+ },
+ "bom_hoi_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "bơm phồng lên",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shape-changes/transform-inflate.wav"
+ },
+ "lon_len_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "to lên, lớn lên",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shape-changes/transform-grow.wav"
+ },
+ "thu_nho_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "thu nhỏ lại",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shape-changes/transform-shrink.wav"
+ },
+ "cao_su_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "dây cao su kéo căng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shape-changes/transform-stretch.wav"
+ },
+ "lap_lanh_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "lấp lánh (vàng, phép)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shimmers/shimmer-medium-sparkle.wav"
+ },
+ "lung_linh_that": {
+  "nhom": "Bật ra & biến hình",
+  "mo": "lung linh dài",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "shimmers/shimmer-long-bright.wav"
+ },
+ "nhan_vui_that": {
+  "nhom": "Điểm nhấn ngắn",
+  "mo": "điểm nhấn vui nhộn",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "logo-stings/sting-playful-short.wav"
+ },
+ "nhan_manh_that": {
+  "nhom": "Điểm nhấn ngắn",
+  "mo": "điểm nhấn mạnh, trống + hợp âm",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "logo-stings/sting-bold-short.wav"
+ },
+ "nhan_sang_that": {
+  "nhom": "Điểm nhấn ngắn",
+  "mo": "điểm nhấn sáng lấp lánh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "logo-stings/sting-bright-short.wav"
+ },
+ "vo_tay_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "vài người vỗ tay",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "celebration/celebration-applause-small.wav"
+ },
+ "vo_tay_lon_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "cả hội trường vỗ tay",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "celebration/celebration-applause-big.wav"
+ },
+ "phao_giay_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "pháo giấy rơi",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "celebration/celebration-confetti.wav"
+ },
+ "phao_hoa_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "pháo hoa",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "celebration/celebration-fireworks.wav"
+ },
+ "phao_no_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "pháo bông tay nổ",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "celebration/celebration-popper.wav"
+ },
+ "dong_xu_roi_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "đồng xu rơi lăn trên bàn",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "money/money-coin-drop.wav"
+ },
+ "mua_xu_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "đổ cả nắm xu",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "money/money-coins-pour.wav"
+ },
+ "xu_xoay_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "đồng xu xoay rồi nằm im",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "money/money-coin-spin.wav"
+ },
+ "ka_ching_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "máy tính tiền ka-ching",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "money/money-register.wav"
+ },
+ "dem_tien_that": {
+  "nhom": "Ăn mừng & tiền",
+  "mo": "đếm tiền giấy",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "money/money-notes.wav"
+ },
+ "dung_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "ding ding! đúng rồi",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-success-ding-ding.wav"
+ },
+ "ta_da_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "ta-da nhỏ (marimba)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-success-fanfare.wav"
+ },
+ "thanh_cong_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "thành công lấp lánh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-success-sparkle.wav"
+ },
+ "hong_viec_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "xì hơi – hỏng việc kiểu hài",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-failure-deflate.wav"
+ },
+ "that_vong_nhe_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "womp – thất vọng nhẹ",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-failure-wobble.wav"
+ },
+ "bonk_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "bonk – không ăn thua",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-failure-thud.wav"
+ },
+ "sai_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "sai rồi (chuông đi xuống)",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-error-clear.wav"
+ },
+ "tin_nhan_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "tin nhắn đến",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-message-in-clear.wav"
+ },
+ "thong_bao_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "thông báo ding đôi",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "notifications/notification-alert-clear.wav"
+ },
+ "ting_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "ting! có ý tưởng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "tones/tone-ding-mid.wav"
+ },
+ "hoi_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "hả? câu hỏi",
+  "nguon": "Kenney – Interface Sounds (Calinou/kenney-interface-sounds)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/Calinou/kenney-interface-sounds",
+  "file": "question_001.wav"
+ },
+ "xac_nhan_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "xác nhận",
+  "nguon": "Kenney – Interface Sounds (Calinou/kenney-interface-sounds)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/Calinou/kenney-interface-sounds",
+  "file": "confirmation_002.wav"
+ },
+ "tu_choi_that": {
+  "nhom": "Đúng/sai & thông báo",
+  "mo": "từ chối, bíp bíp",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "digital/digital-denied.wav"
+ },
+ "bao_thuc_that": {
+  "nhom": "Đồ vật",
+  "mo": "đồng hồ báo thức reo",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "time/time-alarm.wav"
+ },
+ "dong_ho_that": {
+  "nhom": "Đồ vật",
+  "mo": "đồng hồ tích tắc",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "time/time-clock.wav"
+ },
+ "dem_nguoc_that": {
+  "nhom": "Đồ vật",
+  "mo": "đếm ngược 3-2-1",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "time/time-countdown.wav"
+ },
+ "hen_gio_that": {
+  "nhom": "Đồ vật",
+  "mo": "hẹn giờ hết: ting ting",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "time/time-timer.wav"
+ },
+ "chuong_dt_that": {
+  "nhom": "Đồ vật",
+  "mo": "điện thoại bàn reo",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "phone/phone-ring-classic.wav"
+ },
+ "rung_dt_that": {
+  "nhom": "Đồ vật",
+  "mo": "điện thoại rung trên bàn",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "phone/phone-vibrate-table.wav"
+ },
+ "bam_so_that": {
+  "nhom": "Đồ vật",
+  "mo": "bấm số điện thoại",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "phone/phone-keypad.wav"
+ },
+ "chup_anh_that": {
+  "nhom": "Đồ vật",
+  "mo": "bấm máy ảnh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "mechanical/mechanical-shutter-heavy.wav"
+ },
+ "khoa_cua_that": {
+  "nhom": "Đồ vật",
+  "mo": "khóa cửa cạch",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "mechanical/mechanical-lock-heavy.wav"
+ },
+ "chuong_cua_that": {
+  "nhom": "Đồ vật",
+  "mo": "chuông cửa ding dong",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-doorbell.wav"
+ },
+ "chuong_tiem_that": {
+  "nhom": "Đồ vật",
+  "mo": "chuông cửa tiệm leng keng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-shop-bell.wav"
+ },
+ "lat_trang_that": {
+  "nhom": "Đồ vật",
+  "mo": "lật trang sách",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-page-turn.wav"
+ },
+ "gap_sach_that": {
+  "nhom": "Đồ vật",
+  "mo": "gập sách",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-book-close.wav"
+ },
+ "tom_nuoc_that": {
+  "nhom": "Đồ vật",
+  "mo": "rơi tõm xuống nước",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-splash.wav"
+ },
+ "mo_hop_that": {
+  "nhom": "Đồ vật",
+  "mo": "mở hộp các-tông",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-box-open.wav"
+ },
+ "keo_khoa_that": {
+  "nhom": "Đồ vật",
+  "mo": "kéo khóa áo/balo",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-zip.wav"
+ },
+ "cat_keo_that": {
+  "nhom": "Đồ vật",
+  "mo": "kéo cắt giấy",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "everyday-props/props-scissors.wav"
+ },
+ "go_chu_that": {
+  "nhom": "Đồ vật",
+  "mo": "gõ bàn phím nhanh",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "keyboard/keyboard-typing-quick-medium.wav"
+ },
+ "viet_phan_that": {
+  "nhom": "Đồ vật",
+  "mo": "viết phấn lên bảng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "writing-and-drawing/writing-chalk-write.wav"
+ },
+ "viet_but_that": {
+  "nhom": "Đồ vật",
+  "mo": "viết bút chì",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "writing-and-drawing/writing-pencil-write.wav"
+ },
+ "nguech_ngoac_that": {
+  "nhom": "Đồ vật",
+  "mo": "vẽ nguệch ngoạc",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "writing-and-drawing/writing-scribble.wav"
+ },
+ "bung_tay_that": {
+  "nhom": "Đồ vật",
+  "mo": "búng tay tách",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "interface/click-snap-medium.wav"
+ },
+ "vo_tay_mot_that": {
+  "nhom": "Đồ vật",
+  "mo": "vỗ tay một cái",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "interface/click-clap-medium.wav"
+ },
+ "bam_that": {
+  "nhom": "Đồ vật",
+  "mo": "bấm nút",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "interface/click-button-medium.wav"
+ },
+ "cham_ly_that": {
+  "nhom": "Đồ vật",
+  "mo": "chạm ly leng keng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "foley/foley-glass-touch.wav"
+ },
+ "giay_that": {
+  "nhom": "Đồ vật",
+  "mo": "sột soạt giấy",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "foley/foley-paper-touch.wav"
+ },
+ "tha_xuong_that": {
+  "nhom": "Đồ vật",
+  "mo": "thả đồ nhỏ xuống",
+  "nguon": "Kenney – Interface Sounds (Calinou/kenney-interface-sounds)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/Calinou/kenney-interface-sounds",
+  "file": "drop_002.wav"
+ },
+ "gay_day_that": {
+  "nhom": "Đồ vật",
+  "mo": "gảy dây",
+  "nguon": "Kenney – Interface Sounds (Calinou/kenney-interface-sounds)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/Calinou/kenney-interface-sounds",
+  "file": "pluck_001.wav"
+ },
+ "nhieu_so_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "nhiễu số, lỗi game",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "digital/digital-glitch-clear.wav"
+ },
+ "bat_may_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "bật máy, khởi động",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "digital/digital-power-up.wav"
+ },
+ "tat_may_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "tắt máy, sập nguồn",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "digital/digital-power-down.wav"
+ },
+ "tivi_nhieu_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "tivi rè rè",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "digital/digital-static.wav"
+ },
+ "giai_ma_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "chữ chạy loạn rồi giải mã",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "digital/digital-scramble.wav"
+ },
+ "dem_so_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "số chạy tăng",
+  "nguon": "wyzowl/sfx-kit",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/wyzowl/sfx-kit",
+  "file": "data/data-countup-medium.wav"
+ },
+ "robot_that": {
+  "nhom": "Kỹ thuật số",
+  "mo": "tiếng robot",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/glitch_robot1.wav"
+ },
+ "vo_cua_kinh_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "vỡ cửa kính lớn",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Destruction/Window/windowBreak_LARGE.wav"
+ },
+ "vo_ly_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "vỡ ly",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Destruction/Glass/glass_break_02.wav"
+ },
+ "bop_lon_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "bóp méo lon",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Destruction/Can/can_crush_0.wav"
+ },
+ "cua_ket_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "cửa gỗ kẽo kẹt",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Environment/cabinDoor_creak_lp.wav"
+ },
+ "cua_bi_khoa_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "vặn tay nắm, cửa bị khóa",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Interaction/DoorHandle/DoorLocked_03.wav"
+ },
+ "xa_nuoc_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "xả nước bồn cầu (hài)",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Environment/toilet_flush.wav"
+ },
+ "roi_kim_loai_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "rơi đồ kim loại",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Interaction/Metal/drop_metal_03.wav"
+ },
+ "roi_hop_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "rơi hộp các-tông",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Interaction/Cardboard/drop_cardboard_02.wav"
+ },
+ "buoc_that": {
+  "nhom": "Đổ vỡ",
+  "mo": "một bước chân trên bê tông",
+  "nguon": "zulubo/Zulubo-Sounds (© 2020 Zach Tsiakalis-Brown)",
+  "giay_phep": "MIT",
+  "url": "https://github.com/zulubo/Zulubo-Sounds",
+  "file": "Footsteps/_Impacts/footstep_impact_concrete_02.wav"
+ },
+ "khung_lai_that": {
+  "nhom": "Hài hước",
+  "mo": "rít đĩa than – khoan đã!",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/vinyl_scratch.wav"
+ },
+ "tua_nguoc_that": {
+  "nhom": "Hài hước",
+  "mo": "tua ngược băng",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/vinyl_rewind.wav"
+ },
+ "quay_dia_that": {
+  "nhom": "Hài hước",
+  "mo": "quay ngược đĩa than",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/vinyl_backspin.wav"
+ },
+ "trong_cuon_that": {
+  "nhom": "Hài hước",
+  "mo": "trống cuộn",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/drum_roll.wav"
+ },
+ "chum_choe_that": {
+  "nhom": "Hài hước",
+  "mo": "chũm chọe",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/drum_cymbal_hard.wav"
+ },
+ "o_that": {
+  "nhom": "Hài hước",
+  "mo": "ợ (hài)",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/misc_burp.wav"
+ },
+ "mo_go_that": {
+  "nhom": "Hài hước",
+  "mo": "chuông bò / mõ",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/drum_cowbell.wav"
+ },
+ "chuong_nho_that": {
+  "nhom": "Hài hước",
+  "mo": "chuông nhỏ",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/perc_bell.wav"
+ },
+ "chuong_lac_that": {
+  "nhom": "Hài hước",
+  "mo": "chuông lắc leng keng",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "misc/sleigh_bell_adafruit.wav"
+ },
+ "ma_am_that": {
+  "nhom": "Hài hước",
+  "mo": "ù ù ma ám (cảnh rùng rợn)",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/ambi_haunted_hum.wav"
+ },
+ "qua_keu_that": {
+  "nhom": "Động vật",
+  "mo": "quạ kêu",
+  "nguon": "adafruit/Adafruit-Sound-Samples (sonic-pi / misc, từ freesound.org)",
+  "giay_phep": "CC0 1.0",
+  "url": "https://github.com/adafruit/Adafruit-Sound-Samples",
+  "file": "sonic-pi/misc_crow.wav"
+ }
+}
