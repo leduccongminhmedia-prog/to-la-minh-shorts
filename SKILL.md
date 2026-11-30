@@ -45,7 +45,7 @@ Làm việc **ngay trong thư mục `tlm`** (code tự tìm `assets/`). Không c
 2. **Kết**: đoạn kết logo (mục E) với chữ **"Hãy nhớ FOLLOW nhé!"**; câu kết lời dẫn **"Và hãy nhớ, tớ là Minh, hãy follow để theo dõi các video tiếp theo nhé."** (hoặc "Và tớ là Minh, hãy follow mình nhé.") đặt đúng lúc logo bật ra.
 3. **Nhạc Numbers** luôn có trong bản cuối, tăng tốc 1.15x và cao giọng theo (mục D). Không thay nhạc khác, không tự tổng hợp nhạc (hiệu ứng âm thanh thì được).
 4. **Giọng đọc** tăng tốc 1.15x và cao giọng theo (`asetrate`, không dùng `atempo`).
-5. **Phụ đề**: 1 dòng, tối đa 4 chữ, từ khóa **đỏ mận (206, 32, 82)**, y ≈ 1240. Không dùng chữ vàng ở bất cứ đâu (đồng xu, vương miện màu vàng kim là vật thể, không phải chữ).
+5. **Phụ đề**: 1 dòng, tối đa 4 chữ, từ khóa **đỏ mận (206, 32, 82)**, y ≈ 1240. **Không có dấu câu** (, . : ; ! ? … ngoặc, ngoặc kép), chỉ giữ dấu thanh và dấu mũ/móc của chữ (á à ả ã ạ, â ê ô ơ ư ă đ). Không dùng chữ vàng ở bất cứ đâu (đồng xu, vương miện màu vàng kim là vật thể, không phải chữ).
 6. **Phong cách Roblox Studio chân thật**: nhân vật có quần áo, giày; vật liệu nổi khối; bóng đổ thật, AO, trời có mây, sương xa, xóa phông, máy quay luôn chuyển động; ngày `Lighting("day")`, đêm `Lighting("night")` + đèn, trong nhà `Lighting("indoor")`.
 7. **Nhân vật chính luôn là `minh()`**, trang phục cố định như `assets/minh_mau.jpg`: hoodie đen có dây rút và túi trước, quần đen có túi hộp bên hông, giày trắng, tóc đen nhọn rối, vương miện vàng. Tay chân **khối vuông kiểu Roblox** (`limbs="block"`): bàn tay chỉ là phần màu da ở cuối khối tay, **không có ngón tay**; chân là khối quần + khối giày trắng, **không có vạch ngang**. Không đổi trang phục giữa các cảnh/tập; không dùng `npc()` cho Minh. Không vẽ logo Roblox: miếng vá trên ngực dùng chữ "M".
 8. **Biểu cảm đúng lời kể**: mỗi cảnh chọn `expr` hợp cảm xúc của câu (mục B2), đổi biểu cảm ngay trên chữ quan trọng.
@@ -130,7 +130,7 @@ Tên tiếng Việt cũng dùng được (`"ngac_nhien"`, `"khoc"`, `"nhay_mat"`
 
 ## B3. Phụ đề `subs.py`
 
-Mỗi đoạn nói khai báo `(giây đặt trên video, [(src_s, src_e)], "chữ")` (mốc trên file giọng **gốc**). `SB.build(lines, [])` chia cụm ≤4 chữ, đổi mốc theo 1.15x (truyền `[]` để phụ đề không bị cắt ở ranh giới cảnh khi câu nói kéo sang cảnh sau); `SB.draw(frame_rgba, t, subs)`. Từ khóa `*từ*` (dấu câu sau từ khóa vẫn đúng: `*lâm*.`); ngắt cụm thủ công bằng `/`. Bỏ phụ đề cho câu đã có chữ trên màn hình (vd. "MEO!") và cho đoạn kết logo.
+Mỗi đoạn nói khai báo `(giây đặt trên video, [(src_s, src_e)], "chữ")` (mốc trên file giọng **gốc**). `SB.build(lines, [])` chia cụm ≤4 chữ, đổi mốc theo 1.15x (truyền `[]` để phụ đề không bị cắt ở ranh giới cảnh khi câu nói kéo sang cảnh sau); `SB.draw(frame_rgba, t, subs)`. Viết lời có dấu câu cũng được, `SB.build` tự bỏ hết dấu câu (, . : ; ! ? …) và giữ nguyên dấu thanh; từ khóa `*từ*` (`*lâm*.` vẫn đúng); ngắt cụm thủ công bằng `/`. Bỏ phụ đề cho câu đã có chữ trên màn hình (vd. "MEO!") và cho đoạn kết logo.
 
 ## B4. Hiệu ứng âm thanh `sfx.py` — thư viện có sẵn
 
@@ -202,7 +202,7 @@ Mục tiêu: chỉ có nhạc ~−22…−24 dB, có giọng ~−18…−19 dB, 
 
 1. Câu đầu đúng một trong bốn mở đầu; câu cuối đúng câu kết; có đoạn kết logo + "Hãy nhớ FOLLOW nhé!".
 2. Nhạc và giọng đều 1.15x cao giọng; có hiệu ứng âm thanh nhưng không át giọng; `volumedetect` đúng mục tiêu; đủ thời lượng.
-3. Phụ đề: in danh sách cụm, số chữ lớn nhất ≤4; không cụm nào thời lượng âm/quá ngắn; không còn dấu `*`; không đè mặt; không chữ vàng.
+3. Phụ đề: in danh sách cụm, số chữ lớn nhất ≤4; không cụm nào có dấu câu (, . : ; ! ? …), dấu thanh vẫn còn; không cụm nào thời lượng âm/quá ngắn; không còn dấu `*`; không đè mặt; không chữ vàng.
 4. Trích 5–8 khung: Minh đúng trang phục, biểu cảm đúng lời kể, mắt không bị tóc/mũ che, chân chạm đất, mặt đủ sáng, nền kín, xóa phông, vàng sáng.
 
 Lỗi đã gặp:

@@ -19,11 +19,15 @@ def _sizes(n):
     m = math.ceil(n / MAXW); base, extra = divmod(n, m)
     return [base + (1 if i < extra else 0) for i in range(m)]
 
+PUNCT = ",.;:!?…\"“”‘’()"       # phụ đề không có dấu câu; dấu thanh và dấu mũ/móc của chữ giữ nguyên
+def _clean(w):
+    return "".join(c for c in w if c not in PUNCT)
+
 def build(lines, scene_starts):
     """lines: (target_start, [(src_s, src_e), ...], "phần 1 | phần 2") -> [(t0, t1, chunk)]"""
     out = []
     for t, segs, text in lines:
-        parts = [p.split() for p in text.split("|")]
+        parts = [[w for w in (_clean(x) for x in p.split()) if w] for p in text.split("|")]
         s0 = segs[0][0]
         for (ss, se), words in zip(segs, parts):
             a, b = t + (ss - s0) * K, t + (se - s0) * K
