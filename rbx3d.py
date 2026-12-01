@@ -9,6 +9,9 @@ import os
 import numpy as np
 import cv2
 
+# REAL=1: ánh sáng/màu chân thật (bóng mềm theo khoảng cách, sáng mềm, màu tự nhiên). REAL=0: hình như bản cũ.
+REAL = float(os.environ.get("REAL", 1))
+
 W, H = 1080, 1920
 F = np.float32
 INF = F(1e9)
@@ -84,7 +87,9 @@ MAT = {"SmoothPlastic": (0.38, 0.045, 0), "Plastic": (0.55, 0.04, 0), "Wood": (0
        # added: clothing, hair, paving, real gold
        "Pavers": (0.85, 0.03, 0), "Cotton": (0.95, 0.02, 0), "Knit": (0.97, 0.02, 0), "Hair": (0.42, 0.05, 0),
        "Rubber": (0.75, 0.03, 0), "Leather": (0.45, 0.045, 0), "Gold": (0.22, 0.95, 0.9),
-       "Water": (0.05, 0.03, 0)}
+       "Water": (0.05, 0.03, 0),
+       # lông thú, tuyết
+       "Fur": (0.9, 0.02, 0), "Snow": (0.8, 0.025, 0)}
 MAT_ID = {m: i for i, m in enumerate(MAT)}
 
 def mat_albedo(mat, alb, a, b, ph):
@@ -166,6 +171,11 @@ def mat_albedo(mat, alb, a, b, ph):
         return alb * (0.9 + 0.2 * noise(a * 2, b * 150))[:, None]
     if m == "Foil":
         return alb * (0.85 + 0.3 * noise(a * 25, b * 25))[:, None]
+    if m == "Fur":          # lông ngắn: sợi chạy dọc + mảng đậm nhạt
+        return alb * ((0.9 + 0.16 * noise(a * 130, b * 70)) * (0.9 + 0.2 * noise(a * 4, b * 4, NZ2)))[:, None]
+    if m == "Snow":         # tuyết: trắng ngà, lấm tấm hạt lấp lánh
+        sp = (noise(a * 260, b * 260, NZ2) > 0.93).astype(F) * 0.35
+        return alb * ((0.93 + 0.09 * noise(a * 2.5, b * 2.5)) * (0.97 + 0.05 * noise(a * 60, b * 60)) + sp)[:, None]
     return alb
 
 
@@ -216,17 +226,22 @@ def mat_height(m, a, b, ph):
         return 0.02 * noise(a * 60, b * 2.5) + 0.02 * noise(a * 6, b * 6, NZ2)
     if m == "Fabric":
         return 0.004 * noise(a * 90, b * 90)
+    if m == "Fur":
+        return 0.01 * noise(a * 130, b * 70) + 0.006 * noise(a * 5, b * 5, NZ2)
+    if m == "Snow":         # mặt tuyết gợn mềm
+        return 0.05 * noise(a * 0.7, b * 0.7, NZ2) + 0.012 * noise(a * 5, b * 5) + 0.002 * noise(a * 60, b * 60)
     if m == "Water":        # gợn sóng
         return 0.03 * noise(a * 1.5, b * 1.5) + 0.012 * noise(a * 6, b * 6, NZ2)
     return None
 
-BUMP_K = {"Cotton": 0.6, "Hair": 0.7}      # per-material bump strength (default 1)
+BUMP_K = {"Cotton": 0.6, "Hair": 0.7, "Fur": 0.8, "Snow": 0.7}      # per-material bump strength (default 1)
 PATTERNED = {"Brick", "Pavers", "Cobblestone", "CeramicTiles", "WoodPlanks", "Grass", "LeafyGrass", "Asphalt", "Slate"}
 FLAT_K = {"Brick": 0.82, "Pavers": 0.88, "Cobblestone": 0.75, "CeramicTiles": 0.95, "WoodPlanks": 0.9,
           "Grass": 0.78, "LeafyGrass": 0.78, "Asphalt": 0.9, "Slate": 0.85}
 GROUND_COLORS = {"Grass": (106, 127, 63), "LeafyGrass": (96, 125, 58), "Pavers": (178, 150, 132), "Asphalt": (74, 76, 82),
                  "WoodPlanks": (150, 105, 70), "CeramicTiles": (222, 222, 216), "Concrete": (160, 160, 158),
-                 "Sand": (215, 190, 140), "Cobblestone": (140, 135, 128), "Brick": (160, 90, 70)}
+                 "Sand": (215, 190, 140), "Cobblestone": (140, 135, 128), "Brick": (160, 90, 70),
+                 "Snow": (232, 238, 246), "Ice": (176, 206, 228)}
 
 
 # ------------------------------------------------------------------ camera
@@ -308,14 +323,20 @@ def _sdf_trace(O, D, h, sdf, iters=18):
     Ok = np.broadcast_to(O, shape + (3,))[idx]; Dk = np.broadcast_to(D, shape + (3,))[idx]
     tk = t[idx]; tfk = tfar[idx]; dl = np.linalg.norm(Dk, axis=-1)
     d = np.ones_like(tk)
+    act = np.arange(len(tk))                       # rays still marching (converged / escaped ones drop out)
     for _ in range(iters):
-        P = Ok + tk[:, None] * Dk; d = sdf(P)
-        tk = tk + np.maximum(d, 0) / dl
+        if not len(act): break
+        P = Ok[act] + tk[act, None] * Dk[act]; da = sdf(P)
+        d[act] = da
+        tk[act] = tk[act] + np.maximum(da, 0) / dl[act]
+        keep = (da > 4e-4) & (tk[act] <= tfk[act] + 1e-3)
+        act = act[keep]
     hitk = (d < 3e-3) & (tk <= tfk + 1e-3)
     tout = np.full(shape, INF, F); tout[idx] = np.where(hitk, tk, INF)
     P = Ok + tk[:, None] * Dk; e = 2e-3
-    n = np.stack([sdf(P + [e, 0, 0]) - sdf(P - [e, 0, 0]), sdf(P + [0, e, 0]) - sdf(P - [0, e, 0]),
-                  sdf(P + [0, 0, e]) - sdf(P - [0, 0, e])], -1)
+    k1, k2, k3, k4 = (np.array(v, F) for v in ((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)))
+    n = (k1 * sdf(P + k1 * e)[:, None] + k2 * sdf(P + k2 * e)[:, None] + k3 * sdf(P + k3 * e)[:, None]
+         + k4 * sdf(P + k4 * e)[:, None])             # tetrahedral gradient: 4 sdf calls instead of 6
     n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
     nl = np.zeros(shape + (3,), F); nl[idx] = n
     return tout, nl
@@ -433,7 +454,7 @@ def intersect(p, O, D, need_n=True):
 
 # ------------------------------------------------------------------ lighting
 class Lighting:
-    """preset: day | sunset | night | indoor | overcast. Every field can be overridden by keyword.
+    """preset: day | sunset | night | indoor | overcast | snow (trời tuyết, giảm phơi sáng để tuyết không cháy). Every field can be overridden by keyword.
     points: list of (pos, color, range, brightness) extra PointLights (Parts with light= are added automatically)."""
     PRESETS = {
         "day": dict(sun_dir=(0.45, 0.78, 0.5), sun_col=(255, 244, 226), sun_k=3.1, sky_amb=(150, 180, 225), sky_k=0.55,
@@ -448,6 +469,9 @@ class Lighting:
         "indoor": dict(sun_dir=(0.45, 0.78, 0.5), sun_col=(255, 240, 220), sun_k=2.2, sky_amb=(210, 205, 195), sky_k=0.5,
                        gnd_amb=(150, 120, 95), gnd_k=0.35, zen=(52, 118, 208), hor=(182, 210, 238), sky_k2=1.2, clouds=0.4,
                        haze=0.0, haze_start=60, exposure=1.05, stars=0.0, sat=1.05),
+        "snow": dict(sun_dir=(0.4, 0.6, 0.55), sun_col=(255, 246, 236), sun_k=1.9, sky_amb=(170, 190, 225), sky_k=0.75,
+                     gnd_amb=(170, 175, 185), gnd_k=0.4, zen=(110, 140, 185), hor=(215, 225, 238), sky_k2=1.05, clouds=0.75,
+                     haze=0.012, haze_start=18, exposure=0.82, stars=0.0, sat=0.92),
         "overcast": dict(sun_dir=(0.3, 0.85, 0.4), sun_col=(235, 235, 240), sun_k=1.0, sky_amb=(190, 195, 205), sky_k=1.0,
                          gnd_amb=(110, 110, 105), gnd_k=0.35, zen=(140, 150, 165), hor=(200, 205, 212), sky_k2=1.1, clouds=0.9,
                          haze=0.008, haze_start=20, exposure=1.0, stars=0.0, sat=0.95),
@@ -524,21 +548,36 @@ def _shadow_map(parts, lt, pts, res=1536):
 
 
 def _shadow_lookup(sm, P, N):
-    """Bilinear PCF (smooth edges) with 4 rotated taps."""
+    """PCF with 4 rotated taps. REAL: penumbra grows with the distance to the blocker (contact-hard, far-soft)."""
     if sm is None: return np.ones(len(P), F)
     tex = sm["tex"]
     Pq = P + N * (tex * 2.0 + 0.015)
     su = (Pq @ sm["lx"] - sm["u0"]) / tex - 0.5; sv = (Pq @ sm["ly"] - sm["v0"]) / tex - 0.5
     sd = (Pq @ sm["ld"] - sm["d0"]).astype(F) - (tex * 1.0 + 0.02)
     SM = sm["SM"]; nv, nu = SM.shape
-    lit = np.zeros(len(P), F)
-    taps = ((0.6, 0.2), (-0.2, 0.6), (-0.6, -0.2), (0.2, -0.6))
-    for ox, oy in taps:
-        u = su + ox * sm["soft"]; v = sv + oy * sm["soft"]
+    def tap(u, v):
         u0 = np.floor(u); v0 = np.floor(v); fu = (u - u0).astype(F); fv = (v - v0).astype(F)
         i0 = np.clip(u0.astype(np.int64), 0, nu - 2); j0 = np.clip(v0.astype(np.int64), 0, nv - 2)
         c00 = SM[j0, i0] >= sd; c10 = SM[j0, i0 + 1] >= sd; c01 = SM[j0 + 1, i0] >= sd; c11 = SM[j0 + 1, i0 + 1] >= sd
-        lit += (c00 * (1 - fu) + c10 * fu) * (1 - fv) + (c01 * (1 - fu) + c11 * fu) * fv
+        return (c00 * (1 - fu) + c10 * fu) * (1 - fv) + (c01 * (1 - fu) + c11 * fu) * fv
+    rad = np.full(len(P), sm["soft"], F)
+    if REAL > 0:
+        # blocker search: mean distance to occluders around the point -> penumbra size (sun ~3 deg wide)
+        sr = 6.0 / max(sm["soft"], 1.0) * sm["soft"]
+        dsum = np.zeros(len(P), F); cnt = np.zeros(len(P), F)
+        for ox, oy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            i = np.clip((su + ox * sr).astype(np.int64), 0, nu - 1); j = np.clip((sv + oy * sr).astype(np.int64), 0, nv - 1)
+            z = SM[j, i]; occ = z < sd
+            dsum += np.where(occ, sd - z, 0); cnt += occ
+        db = dsum / np.maximum(cnt, 1)
+        pen = (0.022 * REAL * db + 0.01) / tex
+        rad = np.where(cnt > 0, np.clip(pen, sm["soft"], 7.0), sm["soft"]).astype(F)
+        taps = ((0.5, 0.0), (-0.25, 0.43), (-0.25, -0.43), (1.0, 0.0), (0.5, 0.87), (-0.5, 0.87), (-1.0, 0.0), (-0.5, -0.87), (0.5, -0.87))
+    else:
+        taps = ((0.6, 0.2), (-0.2, 0.6), (-0.6, -0.2), (0.2, -0.6))
+    lit = np.zeros(len(P), F)
+    for ox, oy in taps:
+        lit += tap(su + ox * rad, sv + oy * rad)
     lit /= len(taps)
     out = (su < 0) | (su >= nu - 1) | (sv < 0) | (sv >= nv - 1)
     lit[out] = 1.0
@@ -551,14 +590,25 @@ def _aces(x):
     return np.clip((x * (a * x + b)) / (x * (c * x + d) + e), 0, 1)
 
 
+def _bevel_n(p, pl, nl):
+    if p.bevel > 0 and p.shape == "block":
+        hs = (p.s / 2).astype(F); e = hs - np.abs(pl)
+        wgt = np.clip(1 - e / p.bevel, 0, 1) ** 2 * (1 - np.abs(nl))
+        nb = nl + np.sign(pl) * wgt * 0.9
+        return nb / (np.linalg.norm(nb, axis=-1, keepdims=True) + 1e-9)
+    return nl
+
+
 def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=0.0, bloom=0.3,
            sunrays=0.35, ao=0.75, vignette=0.22, grain=0.008, seed=0, shadow_res=1536, hdr=False, scale=1.0, bump=1.0):
     """Returns uint8 RGB (cam.h, cam.w, 3). ground=None for no ground plane.
     dof: 0 = off, 0.4..1 = Roblox DepthOfField (focus = camera target).
     scale: internal resolution (video: 0.667 -> ~2.3x faster, upscaled with Lanczos + sharpen)."""
+    global LAST_Z
     if scale != 1.0 and not hdr:
         small = render(cam.scaled(scale), lt, parts, ground, ground_color, ground_y, dof, bloom, sunrays, ao,
                        vignette, 0, seed, shadow_res, False, 1.0, bump=bump)
+        LAST_Z = cv2.resize(LAST_Z, (cam.w, cam.h), interpolation=cv2.INTER_NEAREST)
         up = cv2.resize(small, (cam.w, cam.h), interpolation=cv2.INTER_LANCZOS4).astype(F)
         up = up + (up - cv2.GaussianBlur(up, (0, 0), 1.2)) * 0.45
         if grain: up += np.random.default_rng(seed).standard_normal((cam.h, cam.w)).astype(F)[..., None] * grain * 255
@@ -573,34 +623,51 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
         dy = D[..., 1]; m = dy < -1e-5
         tg = np.where(m, (ground_y - O[1]) / np.where(m, dy, -1), INF).astype(F)
         Z = tg; ID[m] = -2; N[m] = (0, 1, 0)
-    # parts -> z-buffer
+    # parts -> z-buffer (front-to-back + early depth test: skip pixels already covered by something nearer)
     slices = []
+    order = []
     for i, p in enumerate(parts):
         C = cam.to_cam(p.corners())
         if (C[:, 2] < 0.05).all(): continue
+        order.append((max(float(C[:, 2].min()), 0.0), i, C))
+    order.sort(key=lambda o: o[0])
+    Rm = cam.R
+    for zmin, i, C in order:
+        p = parts[i]
         if (C[:, 2] < 0.05).any():
             x0, y0, x1, y1 = 0, 0, w, h
         else:
-            S, _ = cam.project(p.corners())
+            S = np.stack([w / 2 + cam.fx * C[:, 0] / C[:, 2], h / 2 - cam.fy * C[:, 1] / C[:, 2]], -1)
             x0 = max(int(S[:, 0].min()) - 2, 0); x1 = min(int(S[:, 0].max()) + 3, w)
             y0 = max(int(S[:, 1].min()) - 2, 0); y1 = min(int(S[:, 1].max()) + 3, h)
         if x0 >= x1 or y0 >= y1: continue
-        Ds = D[y0:y1, x0:x1]
-        Ol = ((O - p.c) @ p.R).astype(F); Dl = (Ds @ p.R.astype(F))
-        t, nl = intersect(p, Ol, Dl)
-        Zs = Z[y0:y1, x0:x1]; m = t < Zs
-        if not m.any(): continue
-        pl = Ol + t[..., None] * Dl
-        if p.bevel > 0 and p.shape == "block":
-            hs = (p.s / 2).astype(F); e = hs - np.abs(pl)
-            wgt = np.clip(1 - e / p.bevel, 0, 1) ** 2 * (1 - np.abs(nl))
-            nb = nl + np.sign(pl) * wgt * 0.9
-            nb /= np.linalg.norm(nb, axis=-1, keepdims=True) + 1e-9
-        else:
-            nb = nl
-        Zs[m] = t[m]; ID[y0:y1, x0:x1][m] = i
-        N[y0:y1, x0:x1][m] = (nb @ p.R.T.astype(F))[m]
-        PL[y0:y1, x0:x1][m] = pl[m]; NL[y0:y1, x0:x1][m] = nl[m]
+        Zs = Z[y0:y1, x0:x1]
+        need = Zs > zmin - 1e-3
+        if not need.any(): continue
+        if need.mean() > 0.4:                                        # mostly visible: plain rectangle (fast slicing)
+            Ds = D[y0:y1, x0:x1]
+            Ol = ((O - p.c) @ p.R).astype(F); Dl = (Ds @ p.R.astype(F))
+            t, nl = intersect(p, Ol, Dl)
+            m = t < Zs
+            if not m.any(): continue
+            pl = Ol + t[..., None] * Dl
+            nb = _bevel_n(p, pl, nl)
+            Zs[m] = t[m]; ID[y0:y1, x0:x1][m] = i
+            N[y0:y1, x0:x1][m] = (nb @ p.R.T.astype(F))[m]
+            PL[y0:y1, x0:x1][m] = pl[m]; NL[y0:y1, x0:x1][m] = nl[m]
+        else:                                                        # mostly hidden: only the uncovered pixels
+            yy, xx = np.nonzero(need)
+            Ds = D[y0:y1, x0:x1][yy, xx]
+            Ol = ((O - p.c) @ p.R).astype(F); Dl = (Ds @ p.R.astype(F))
+            t, nl = intersect(p, Ol, Dl)
+            m = t < Zs[yy, xx]
+            if not m.any(): continue
+            t = t[m]; nl = nl[m]; Dl = Dl[m]; ry = yy[m] + y0; rx = xx[m] + x0
+            pl = Ol + t[:, None] * Dl
+            nb = _bevel_n(p, pl, nl)
+            Z[ry, rx] = t; ID[ry, rx] = i
+            N[ry, rx] = nb @ p.R.T.astype(F)
+            PL[ry, rx] = pl; NL[ry, rx] = nl
         slices.append((i, y0, y1, x0, x1))
     geo = ID != -1
     P = O + Z[..., None] * D
@@ -649,6 +716,11 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
                 kb = kb[:, None] if np.ndim(kb) else kb
                 Nn = N[sel] - kb * (ga[:, None] * Ta + gb[:, None] * Tb)
                 N[sel] = Nn / (np.linalg.norm(Nn, axis=-1, keepdims=True) + 1e-9)
+    if REAL > 0:   # tone down neon greens / over-saturated albedo (real-world materials are greyer than toys)
+        lumA = (ALB @ np.array([0.2126, 0.7152, 0.0722], F))[..., None]
+        gr = np.isin(MID, [MAT_ID[m] for m in ("Grass", "LeafyGrass")])[..., None]
+        mtl = np.isin(MID, [MAT_ID[m] for m in ("Gold", "Metal", "Foil", "Neon")])[..., None]
+        ALB = np.where(gr, (lumA + (ALB - lumA) * 0.85) * 0.88, np.where(mtl, ALB, lumA + (ALB - lumA) * (1 - 0.06 * REAL))).astype(F)
     # decals (front +z face, planar)
     for i, y0, y1, x0, x1 in slices:
         p = parts[i]
@@ -686,7 +758,7 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
         zc = np.where(geo, np.minimum(Z, 400), 400).astype(F)
         zs = cv2.resize(zc, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         occ = np.zeros_like(zs)
-        for sig, kk in ((5, 0.6), (16, 0.5)):
+        for sig, kk in (((2, 0.45), (5, 0.6), (16, 0.55)) if REAL > 0 else ((5, 0.6), (16, 0.5))):
             zb = cv2.GaussianBlur(zs, (0, 0), sig)
             d = zs - zb; lim = 0.35 + 0.025 * zs
             occ += kk * np.clip(d / lim, 0, 1) * (1 - smooth(1.2 * lim, 2.2 * lim, d))
@@ -701,7 +773,18 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
     em = np.array([p.em for p in parts] + [0], F)[ids]
     diffc = Ag * (1 - metal[:, None])
     F0 = f0s[:, None] * (1 - metal[:, None]) + Ag * metal[:, None]
-    col = diffc * (lt.sun * (ndl * sh)[:, None] + amb * aog[:, None])
+    if REAL > 0:
+        soft_m = np.array([1.0 if p.mat in ("Cotton", "Knit", "Fabric", "Fur", "Snow", "Hair") else 0.45 for p in parts] + [0.3], F)[ids]
+        wr = 0.35 * REAL * soft_m                              # wrap lighting: soft light-to-shadow transition on cloth/skin
+        ndl_d = np.clip(((Ng @ Lv) + wr) / (1 + wr), 0, 1) * np.minimum(1, ndl * 6 + 0.2 * wr)
+        gcol = lin(ground_color) if ground is not None else lt.gnd_amb / max(lt.gnd_amb.max(), 1e-3) * 0.4
+        bounce = gcol * lt.sun * max(float(lt.L[1]), 0.1) * 0.22 * REAL     # light bounced up from the ground
+        amb = amb + bounce * np.clip(-Ng[:, 1] * 0.5 + 0.35, 0, 1)[:, None]
+        col = diffc * (lt.sun * (ndl_d * sh)[:, None] + amb * aog[:, None])
+        rim = (1 - np.clip((Ng * Vg).sum(-1), 0, 1)) ** 4 * 0.10 * REAL * (ids < len(parts))   # faint sky rim on objects (not the ground)
+        col += diffc * lt.sky_amb * (rim * aog)[:, None]
+    else:
+        col = diffc * (lt.sun * (ndl * sh)[:, None] + amb * aog[:, None])
     # GGX specular from the sun
     Hh = Lv + Vg; Hh /= np.linalg.norm(Hh, axis=-1, keepdims=True) + 1e-9
     ndh = np.clip((Ng * Hh).sum(-1), 0, 1); ndv = np.clip((Ng * Vg).sum(-1), 1e-3, 1); vdh = np.clip((Vg * Hh).sum(-1), 0, 1)
@@ -747,6 +830,7 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
         img[si] = lt.sky(ds)
     img *= lt.exposure
     if hdr: return img, Z, ID
+    LAST_Z = np.minimum(Z, 1e4).astype(F)            # độ sâu theo máy (stud) cho hieu_ung.py che khuất hạt tuyết/mưa
     return post(img, Z, ID, cam, lt, dof=dof, bloom=bloom, sunrays=sunrays, vignette=vignette, grain=grain, seed=seed)
 
 
@@ -774,7 +858,7 @@ def post(img, Z, ID, cam, lt, dof=0.0, bloom=0.3, sunrays=0.35, vignette=0.22, g
         hi = np.clip(img - 1.0, 0, 8)
         q = cv2.resize(hi, (w // 4, h // 4), interpolation=cv2.INTER_AREA)
         bl = cv2.GaussianBlur(q, (0, 0), 4) * 0.6 + cv2.GaussianBlur(q, (0, 0), 14) * 0.4
-        img = img + cv2.resize(bl, (w, h)) * bloom
+        img = img + cv2.resize(bl, (w, h)) * bloom * (1 - 0.45 * min(REAL, 1))
     # sun rays (Roblox SunRaysEffect)
     if sunrays > 0 and lt.preset != "night":
         sp, sz = cam.project(cam.pos + lt.L.astype(float) * 1000)
@@ -790,11 +874,20 @@ def post(img, Z, ID, cam, lt, dof=0.0, bloom=0.3, sunrays=0.35, vignette=0.22, g
                 M = np.array([[sc, 0, sx * (1 - sc)], [0, sc, sy * (1 - sc)]], np.float32)
                 M2 = cv2.invertAffineTransform(M)
                 acc += cv2.warpAffine(src, M2, (w // q, h // q)) * (0.9 ** i); wsum += 0.9 ** i
-            img = img + cv2.resize(acc / wsum, (w, h)) * sunrays * 2.0
+            img = img + cv2.resize(acc / wsum, (w, h)) * sunrays * 2.0 * (1 - 0.4 * min(REAL, 1))
     # tonemap + grade
-    out = _aces(img * 0.95)
-    lum = (out @ np.array([0.2126, 0.7152, 0.0722], F))[..., None]
-    out = np.clip(lum + (out - lum) * lt.sat, 0, 1)
+    if REAL > 0:
+        out = _aces(img * 0.9)
+        lum = (out @ np.array([0.2126, 0.7152, 0.0722], F))[..., None]
+        out = np.clip(lum + (out - lum) * (lt.sat * 0.96), 0, 1)
+        # split-tone like a real camera: warm highlights, slightly cool shadows; gentle contrast
+        warm = np.array([1.03, 1.0, 0.95], F); cool = np.array([0.96, 0.99, 1.04], F)
+        tw = np.clip((lum - 0.25) / 0.6, 0, 1)
+        out = out * (cool * (1 - tw) + warm * tw)
+    else:
+        out = _aces(img * 0.95)
+        lum = (out @ np.array([0.2126, 0.7152, 0.0722], F))[..., None]
+        out = np.clip(lum + (out - lum) * lt.sat, 0, 1)
     out = out ** (1 / 2.2)
     if vignette:
         yy, xx = np.mgrid[0:h, 0:w].astype(F)
@@ -843,6 +936,7 @@ def face_tex(expr="smile", size=512):
     return img
 
 _FACES = {}
+LAST_Z = None
 _HERE = os.path.dirname(os.path.abspath(__file__))
 FACE_DIRS = [os.path.join(_HERE, "assets", "faces"), os.path.join(os.getcwd(), "assets", "faces"),
              os.path.join(os.getcwd(), "tlm", "assets", "faces")]
@@ -859,16 +953,19 @@ EXPR_ALIAS = {"grin": "laugh", "wow": "surprised", "closed": "sleepy", "sleep": 
               "nhay_mat": "wink"}
 
 
-def face(expr="smile", style="a"):
+def face(expr="smile", style="a", talk=0.0, blink=0.0, look=(0.0, 0.0)):
     """Face decal (RGBA uint8). Loads assets/faces/<expr>_<style>.png; falls back to the drawn classic face.
     style "d" = mắt tròn to kiểu hoạt hình (vẽ bằng code). Thêm chi tiết bằng dấu +, vd. "d+mi+ria", "b+kinh":
     kinh (kính tròn), kinh_vuong, kinh_den, mi (lông mi), ria (ria mép), ma_hong (má hồng), tan_nhang, rau (râu cằm)."""
-    expr = EXPR_ALIAS.get(expr, expr); key = (expr, style)
+    expr = EXPR_ALIAS.get(expr, expr)
+    talk = 0.0 if talk <= 0 else max(0.02, round(float(np.clip(talk, 0, 1)) * 12) / 12); blink = round(float(np.clip(blink, 0, 1)) * 2) / 2
+    look = tuple(round(float(np.clip(v, -1, 1)) * 4) / 4 for v in look)
+    key = (expr, style, talk, blink, look)
     if key not in _FACES:
         base, *extras = style.split("+")
         img = None
         if base == "d":
-            img = face_d(expr)
+            img = face_d(expr, gaze=look)
         else:
             for d in FACE_DIRS:
                 f = os.path.join(d, f"{expr}_{base}.png")
@@ -877,6 +974,10 @@ def face(expr="smile", style="a"):
         if img is None:
             img = face_tex({"happy": "grin", "laugh": "grin", "surprised": "wow", "shocked": "wow",
                             "sleepy": "closed", "neutral": "flat", "crying": "cry"}.get(expr, expr))
+        if base != "d" and look != (0.0, 0.0):
+            img = _shift_eyes(img, (.36, .64), .40, look[0] * .04 * _EYE_SIGN, look[1] * .03)
+        if talk > 0 or blink > 0:
+            img = _face_anim(img.copy(), expr, base, talk, blink)
         if extras:
             img = img.copy()
             for e in extras: _face_extra(img, e)
@@ -884,7 +985,72 @@ def face(expr="smile", style="a"):
     return _FACES[key]
 
 
-def face_d(expr="smile", size=512):
+_EYE_SIGN = 1.0     # chiều liếc mắt trên ảnh mặt (đã kiểm tra bằng ảnh: eyes x>0 = nhìn sang phải nhân vật)
+
+
+def _shift_eyes(img, exs, ey, dx, dy):
+    """Dời hai con mắt (cụm mực ở tâm mắt) đi (dx, dy) theo tỉ lệ ảnh: liếc mắt cho mặt vẽ sẵn."""
+    s = img.shape[0]; a = (img[..., 3] > 20).astype(np.uint8)
+    n, lab = cv2.connectedComponents(a)
+    res = img.copy(); ker = np.ones((5, 5), np.uint8)
+    for cx in exs:
+        l = lab[int(ey * s), int(cx * s)]
+        if l == 0: continue
+        m = (lab == l).astype(np.uint8)
+        ys, xs = np.where(m)
+        if ys.max() - ys.min() > .25 * s or xs.max() - xs.min() > .2 * s: continue
+        m = cv2.dilate(m, ker)
+        src = img * m[..., None]
+        res[m > 0] = 0
+        sh = cv2.warpAffine(src, np.float32([[1, 0, dx * s], [0, 1, dy * s]]), (s, s), flags=cv2.INTER_LINEAR)
+        al = sh[..., 3:4].astype(np.float32) / 255
+        res = (res.astype(np.float32) * (1 - al) + sh.astype(np.float32) * al).astype(np.uint8)
+        res[..., 3] = np.maximum(res[..., 3], sh[..., 3])
+    return res
+
+
+_HAPPY_MOUTH = {"smile", "happy", "laugh", "wink", "awe", "idea", "smug", "determined"}
+_SAD_MOUTH = {"sad", "crying", "disappointed", "worried"}
+
+
+def _face_anim(img, expr, base, talk, blink):
+    """Miệng mở theo giọng (talk 0..1) và chớp mắt (blink 0 / 0.5 / 1) vẽ đè lên mặt có sẵn."""
+    s = img.shape[0]; K = (22, 22, 26, 255); MO = (120, 28, 40, 255); TG = (236, 110, 120, 255)
+    P = lambda x, y: (int(x * s), int(y * s)); R = lambda r: max(1, int(r * s)); lw = max(2, int(s * .022))
+    if base == "d":
+        big = {"surprised": 1.15, "shocked": 1.25, "scared": 1.15, "awe": 1.1}.get(expr, 1.0)
+        ey, exs, er, my = .42, (.335, .665), .085 * big + .022, .66
+    else: ey, exs, er, my = .40, (.36, .64), .085, .64
+    if blink > 0 and expr not in ("laugh", "sleepy"):
+        for i, cx in enumerate(exs):
+            if expr == "wink" and i == 1: continue
+            if blink >= 1:
+                img[R(ey - er):R(ey + er), R(cx - er):R(cx + er)] = 0
+                cv2.ellipse(img, P(cx, ey + .005), (R(.065), R(.026)), 0, 15, 165, K, lw + 1, cv2.LINE_AA)
+            else:     # nửa nhắm: xóa nửa trên con mắt, kẻ mí
+                img[R(ey - er):R(ey - er * .05), R(cx - er):R(cx + er)] = 0
+                cv2.line(img, P(cx - er * .9, ey - er * .05), P(cx + er * .9, ey - er * .05), K, lw + 1, cv2.LINE_AA)
+    if talk > 0:
+        img[R(my - .11):R(my + .1), R(.31):R(.69)] = 0
+        w0 = .15 if base != "d" else .11                      # cùng bề rộng miệng cười của kiểu mặt -> không co giãn khi nói
+        w = w0 * (1 - 0.18 * talk)                            # há to thì tròn lại
+        h = .012 + .085 * talk
+        if expr in _HAPPY_MOUTH or expr in ("neutral", "thinking", "doubt", "annoyed"):
+            cy = my - (.05 if base != "d" else .045)          # miệng chữ D: mép trên phẳng ở ngang đường cười
+            cv2.ellipse(img, P(.5, cy), (R(w), R(h)), 0, 0, 180, MO, -1, cv2.LINE_AA)
+            if talk >= .45: cv2.ellipse(img, P(.5, cy + h * .7), (R(w * .5), R(h * .32)), 0, 180, 360, TG, -1, cv2.LINE_AA)
+            cv2.ellipse(img, P(.5, cy), (R(w), R(h)), 0, 0, 180, K, lw, cv2.LINE_AA)
+            cv2.line(img, P(.5 - w, cy), P(.5 + w, cy), K, lw, cv2.LINE_AA)
+        else:                                                 # miệng tròn (ngạc nhiên, sợ) / buồn
+            cy = my + (.02 if expr in _SAD_MOUTH else 0)
+            ww = w * .6
+            cv2.ellipse(img, P(.5, cy), (R(ww), R(h * .8 + .006)), 0, 0, 360, MO, -1, cv2.LINE_AA)
+            if talk >= .45: cv2.ellipse(img, P(.5, cy + h * .4), (R(ww * .6), R(h * .3)), 0, 0, 360, TG, -1, cv2.LINE_AA)
+            cv2.ellipse(img, P(.5, cy), (R(ww), R(h * .8 + .006)), 0, 0, 360, K, lw, cv2.LINE_AA)
+    return img
+
+
+def face_d(expr="smile", size=512, gaze=(0.0, 0.0)):
     """Mặt kiểu hoạt hình: mắt tròn trắng viền đen, con ngươi có điểm sáng, lông mày theo cảm xúc."""
     s = size; img = np.zeros((s, s, 4), np.uint8); K = (22, 22, 26, 255); W_ = (252, 252, 250, 255)
     MO = (120, 28, 40, 255); TG = (236, 110, 120, 255); lw = int(s * .022)
@@ -914,6 +1080,7 @@ def face_d(expr="smile", size=512):
     big = {"surprised": 1.15, "shocked": 1.25, "scared": 1.15, "awe": 1.1}.get(e, 1.0)
     pup = {"shocked": .6, "scared": .65, "surprised": .8}.get(e, 1.0)
     look = {"thinking": (.025, -.02), "doubt": (-.02, .0), "embarrassed": (.0, .03), "nervous": (.02, .0)}.get(e, (0, .012))
+    look = (look[0] + gaze[0] * .03 * _EYE_SIGN, look[1] + gaze[1] * .026)
     for i, cx in enumerate(ex):
         if e == "wink" and i == 1: eye(cx, "happy")
         elif e == "doubt" and i == 0: eye(cx, "half", big, look, pup)
@@ -1038,12 +1205,51 @@ def _shade(c, k):
     return tuple(int(np.clip(v * k, 0, 255)) for v in c)
 
 
+_I3 = np.eye(3)
+
+
+def _limb(out, items, pivot, Rl, joint, Rb, k):
+    """Phát các khối của một chi (tay/chân). items: (tâm, cỡ, màu, R_thêm, kw) theo tọa độ chi chưa nhân k, gốc ở khớp
+    vai/hông, chi buông theo -y. joint: y của khuỷu/gối (âm). Rb: xoay đoạn dưới quanh khớp (None = thẳng, giữ hình cũ)."""
+    J = np.array([0.0, joint, 0.0]); fill = None
+    for c, s, col, Rx, kw in items:
+        c = np.asarray(c, float); s = np.asarray(s, float)
+        top, bot = c[1] + s[1] / 2, c[1] - s[1] / 2
+        if Rb is None or bot >= joint - 1e-6:                       # đoạn trên (hoặc chi thẳng)
+            out.append(Part(pivot + Rl @ (c * k), s * k, col, Rl @ Rx, **kw)); continue
+        if top <= joint + 1e-6 or Rx is not _I3:                      # đoạn dưới
+            out.append(Part(pivot + Rl @ ((J + Rb @ (c - J)) * k), s * k, col, Rl @ Rb @ Rx, **kw)); continue
+        # khối vắt qua khớp -> cắt đôi
+        hu = top - joint; hl = joint - bot
+        cu = np.array([c[0], joint + hu / 2, c[2]]); cl = np.array([c[0], joint - hl / 2, c[2]])
+        out.append(Part(pivot + Rl @ (cu * k), np.array([s[0], hu, s[2]]) * k, col, Rl, **kw))
+        kw2 = dict(kw); kw2.pop("decal", None)
+        out.append(Part(pivot + Rl @ ((J + Rb @ (cl - J)) * k), np.array([s[0], hl, s[2]]) * k, col, Rl @ Rb, **kw2))
+        if fill is None: fill = (s, col, kw2)
+    if fill is not None:                                              # khớp tròn lấp khe ở mặt ngoài khi gập
+        s, col, kw2 = fill
+        out.append(Part(pivot + Rl @ (J * k), np.array([s[2] * 0.98, s[0] * 0.97, s[2] * 0.98]) * k, col,
+                        Rl @ rot_z(math.pi / 2), shape="cylinder", mat=kw2.get("mat", "SmoothPlastic")))
+
+
+def _attach(out, parts, anchor, Rg, k):
+    """Gắn đồ vật (định nghĩa trong khung bàn tay: gốc ở lòng bàn tay, -y = hướng ngón tay, +z = phía trước) vào tay."""
+    import copy
+    for p in parts:
+        q = copy.copy(p); q.c = anchor + Rg @ (np.asarray(p.c, float) * k); q.R = Rg @ p.R; q.s = p.s * k; q.rad = p.rad * k
+        out.append(q)
+
+
 def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Dark stone grey", shoes="White",
               hair="Reddish brown", hair_style="short", sleeves="short", expr="smile", face_style="a",
               armL=0.0, armR=0.0, armL_side=0.0, armR_side=0.0, legswing=0.0, head_yaw=0.0, head_tilt=0.0,
               scale=1.0, hat=None, outfit="tee", pants_style="plain", shoe_style="sneaker", handL="open", handR="open",
               logo=None, torso_mat=None, seed=7, limbs="block", sleeve_color=None, torso_decal=None, arm_decal=None,
-              leg_decal=None, pants_len="long"):
+              leg_decal=None, pants_len="long", talk=0.0, blink=0.0,
+              elbowL=0.0, elbowR=0.0, legL=None, legR=None, kneeL=0.0, kneeR=0.0, legL_side=0.0, legR_side=0.0,
+              lean=0.0, side=0.0, twist=0.0, pitch=0.0, roll=0.0, lift=0.0, squash=1.0, breath=0.0,
+              head_roll=0.0, look_at=None, eyes=(0.0, 0.0), holdL=None, holdR=None, anchors=None, grounded=False,
+              armL_twist=0.0, armR_twist=0.0):
     """Roblox-style avatar with soft clothing, standing on base=(x, y, z) and facing +z (before yaw). Angles in degrees.
     outfit: tee | hoodie.   pants_style: plain | cargo.   shoe_style: sneaker | block.
     hair_style: short | messy | long | spiky | bun | bald.   hat: None | crown | cap | tophat (or (name, colour)).
@@ -1051,102 +1257,143 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
     arm>0 raise forward/up; arm_side>0 raise sideways; hand: open | fist | point (only with limbs="soft").
     limbs: "block" = classic square Roblox arms/legs (hand = skin end of the arm, no fingers, no stripes at the feet)
            | "soft" = rounded limbs with separate hands, cuffs and sneakers.
+    talk: miệng mở 0..1 (nhép theo giọng, xem dien.py); blink: chớp mắt 0 / 0.5 / 1.
     sleeve_color: màu tay áo khác thân (áo bóng chày). torso_decal / arm_decal / leg_decal: ảnh RGBA vẽ lên mặt trước
-    thân áo / tay áo / ống quần (nhanvat.py tạo sẵn). pants_len: "long" | "shorts" (quần đùi, lộ chân)."""
+    thân áo / tay áo / ống quần (nhanvat.py tạo sẵn). pants_len: "long" | "shorts" (quần đùi, lộ chân).
+
+    TƯ THẾ (độ; mặc định 0 = đứng thẳng như cũ; chuyen_dong.py có sẵn ~30 động tác gọi bằng tên):
+      elbowL/R   gập khuỷu, cẳng tay gập ra trước (0..150)
+      armL/R_twist  vặn cả cánh tay quanh trục của nó: 90 = khuỷu gập vào trong (chống nạnh, khoanh tay, ôm)
+      legL/R     đá chân ra trước (+) / ra sau (-); None = lấy theo legswing.  legL_side/R_side: dạng chân sang ngang
+      kneeL/R    gập gối, cẳng chân gập ra sau (0..150)
+      lean       cúi thân ra trước (+) / ngả ra sau (-), xoay quanh hông.  side: nghiêng thân sang phải (+).  twist: vặn thân
+      pitch/roll cả người đổ ra trước / nghiêng ngang, xoay quanh bàn chân (ngã, nằm: pitch ±90 + lift 0.5)
+      lift       nhấc/hạ cả người (stud, nhân scale): nhảy > 0, ngồi xổm/ngồi ghế < 0
+      squash     co giãn kiểu hoạt hình theo chiều cao (0.8 bẹp khi tiếp đất, 1.15 vươn khi bật lên), giữ thể tích
+      breath     thở 0..1 (vai và đầu nhô lên nhẹ)
+      head_roll  nghiêng đầu sang bên.  look_at: điểm (x, y, z) cần nhìn -> tự quay đầu (giới hạn ±60°) và liếc mắt
+      eyes       (x, y) -1..1 liếc mắt tay (x>0 = sang phải nhân vật, y>0 = xuống)
+      holdL/R    danh sách Part trong khung bàn tay (xem do_vat trong chuyen_dong.py) -> đồ vật đi theo tay
+      anchors    dict rỗng truyền vào -> nhận lại tọa độ thế giới của handL, handR, head, hip, chest
+      grounded   True = tự nhấc/hạ để điểm thấp nhất chạm đất (ngồi xổm, quỳ, nằm, ngã); lift cộng thêm sau đó"""
     bx, by, bz = base; Ry = rot_y(rad(yaw)); k = scale
-    B = np.array([bx, by, bz], float)
-    def P(local): return B + Ry @ (np.array(local, float) * k)
+    Rroot = Ry @ rot_x(rad(pitch)) @ rot_z(rad(-roll))
+    Bw = np.array([bx, by + lift * k, bz], float)
     def S(v): return np.array(v, float) * k
     out = []
     cloth = torso_mat or "Cotton"
+    Rt = rot_y(rad(twist)) @ rot_x(rad(lean)) @ rot_z(rad(-side))
+    H0 = np.array([0.0, 2.0 * k, 0.0])
+    def T(l):                                   # điểm của nửa thân trên (thân, tay, đầu) theo tọa độ thân
+        l = np.array(l, float)
+        if breath: l[1] += 0.06 * breath * float(np.clip((l[1] - 2.2) / 1.6, 0, 1))
+        return H0 + Rt @ (l * k - H0)
+    def P(l): return T(l)
+    legL = -legswing if legL is None else legL
+    legR = legswing if legR is None else legR
     # ---------------- legs (pivot at the hip)
-    if limbs == "block":
-        for side, sw in ((-1, legswing), (1, -legswing)):
-            Rl = Ry @ rot_x(rad(sw)); hip = P([0.5 * side, 2.0, 0])
-            def L(l): return hip + Rl @ S(l)
+    for side_, fwd, out_, kn in ((-1, legL, legL_side, kneeL), (1, legR, legR_side, kneeR)):
+        Rl = rot_z(rad(out_ * side_)) @ rot_x(-rad(fwd)); hip = np.array([0.5 * side_, 2.0, 0]) * k
+        Rb = rot_x(rad(kn)) if abs(kn) > 1e-6 else None
+        it = []
+        if limbs == "block":
             if pants_len == "shorts":
-                out.append(Part(L([0, -0.36, 0]), S([1.0, 0.72, 1.0]), pants, Rl, bevel=0.05 * k, mat=cloth, decal=leg_decal))
-                out.append(Part(L([0, -1.12, 0]), S([1.0, 0.8, 1.0]), skin, Rl, bevel=0.05 * k))
+                it.append(([0, -0.36, 0], [1.0, 0.72, 1.0], pants, _I3, dict(bevel=0.05 * k, mat=cloth, decal=leg_decal)))
+                it.append(([0, -1.12, 0], [1.0, 0.8, 1.0], skin, _I3, dict(bevel=0.05 * k)))
             else:
-                out.append(Part(L([0, -0.76, 0]), S([1.0, 1.52, 1.0]), pants, Rl, bevel=0.05 * k, mat=cloth, decal=leg_decal))
-            out.append(Part(L([0, -1.76, 0]), S([1.0, 0.48, 1.0]), shoes, Rl, bevel=0.05 * k, mat="Plastic"))
+                it.append(([0, -0.76, 0], [1.0, 1.52, 1.0], pants, _I3, dict(bevel=0.05 * k, mat=cloth, decal=leg_decal)))
+            it.append(([0, -1.76, 0], [1.0, 0.48, 1.0], shoes, _I3, dict(bevel=0.05 * k, mat="Plastic")))
             if pants_style == "cargo":
-                out.append(Part(L([0.51 * side, -0.78, 0.0]), S([0.04, 0.6, 0.5]), _shade(pants, 1.15), Rl, mat=cloth))
-    else:
-        for side, sw in ((-1, legswing), (1, -legswing)):
-            Rl = Ry @ rot_x(rad(sw)); hip = P([0.5 * side, 2.0, 0])
-            def L(l): return hip + Rl @ S(l)
-            out.append(Part(L([0, -0.78, 0]), S([1.0, 1.6, 1.02]), pants, Rl, shape="rbox", rad=0.2 * k, mat=cloth))
-            out.append(Part(L([0, -1.5, 0]), S([1.06, 0.26, 1.08]), _shade(pants, 0.9), Rl, shape="rbox", rad=0.12 * k, mat=cloth))
+                it.append(([0.51 * side_, -0.78, 0.0], [0.04, 0.6, 0.5], _shade(pants, 1.15), _I3, dict(mat=cloth)))
+            _limb(out, it, hip, Rl, -0.76, Rb, k)
+        else:
+            it.append(([0, -0.78, 0], [1.0, 1.6, 1.02], pants, _I3, dict(shape="rbox", rad=0.2 * k, mat=cloth)))
+            it.append(([0, -1.5, 0], [1.06, 0.26, 1.08], _shade(pants, 0.9), _I3, dict(shape="rbox", rad=0.12 * k, mat=cloth)))
             if pants_style == "cargo":
-                out.append(Part(L([0.52 * side, -0.82, 0.04]), S([0.1, 0.62, 0.56]), _shade(pants, 1.1), Rl, shape="rbox", rad=0.04 * k, mat=cloth))
-                out.append(Part(L([0.55 * side, -0.53, 0.04]), S([0.08, 0.13, 0.6]), _shade(pants, 1.18), Rl, shape="rbox", rad=0.03 * k, mat=cloth))
+                it.append(([0.52 * side_, -0.82, 0.04], [0.1, 0.62, 0.56], _shade(pants, 1.1), _I3, dict(shape="rbox", rad=0.04 * k, mat=cloth)))
+                it.append(([0.55 * side_, -0.53, 0.04], [0.08, 0.13, 0.6], _shade(pants, 1.18), _I3, dict(shape="rbox", rad=0.03 * k, mat=cloth)))
             if shoe_style == "sneaker":
-                out.append(Part(L([0, -1.69, 0.2]), S([1.0, 0.58, 1.42]), shoes, Rl, shape="rbox", rad=0.25 * k, mat="Leather"))
-                out.append(Part(L([0, -1.93, 0.21]), S([1.02, 0.14, 1.45]), (178, 178, 184), Rl, shape="rbox", rad=0.06 * k, mat="Rubber"))
-                out.append(Part(L([0, -1.47, 0.5]), S([0.5, 0.12, 0.42]), _shade(shoes, 0.96), Rl, shape="rbox", rad=0.05 * k, mat="Fabric"))
+                it.append(([0, -1.69, 0.2], [1.0, 0.58, 1.42], shoes, _I3, dict(shape="rbox", rad=0.25 * k, mat="Leather")))
+                it.append(([0, -1.93, 0.21], [1.02, 0.14, 1.45], (178, 178, 184), _I3, dict(shape="rbox", rad=0.06 * k, mat="Rubber")))
+                it.append(([0, -1.47, 0.5], [0.5, 0.12, 0.42], _shade(shoes, 0.96), _I3, dict(shape="rbox", rad=0.05 * k, mat="Fabric")))
                 for zz in (0.4, 0.52, 0.64):
-                    out.append(Part(L([0, -1.41, zz]), S([0.56, 0.05, 0.06]), (200, 200, 206), Rl, shape="rbox", rad=0.02 * k, mat="Fabric"))
+                    it.append(([0, -1.41, zz], [0.56, 0.05, 0.06], (200, 200, 206), _I3, dict(shape="rbox", rad=0.02 * k, mat="Fabric")))
             else:
-                out.append(Part(L([0, -1.8, 0.05]), S([1.0, 0.4, 1.1]), shoes, Rl, shape="rbox", rad=0.12 * k, mat="Plastic"))
+                it.append(([0, -1.8, 0.05], [1.0, 0.4, 1.1], shoes, _I3, dict(shape="rbox", rad=0.12 * k, mat="Plastic")))
+            _limb(out, it, hip, Rl, -0.8, Rb, k)
     # ---------------- torso
+    tb = 0.06 * breath
     if outfit == "hoodie":
-        out.append(Part(P([0, 3.05, 0]), S([2.1, 2.0, 1.1]), shirt, Ry, shape="rbox", rad=(0.12 if limbs == "block" else 0.32) * k, mat=cloth,
-                        decal=torso_decal))
-        out.append(Part(P([0, 2.12, 0]), S([2.12, 0.26, 1.13]), _shade(shirt, 0.85), Ry, shape="rbox", rad=0.12 * k, mat="Knit"))
-        out.append(Part(P([0, 2.62, 0.55]), S([1.3, 0.62, 0.1]), _shade(shirt, 1.12), Ry, shape="rbox", rad=0.05 * k, mat=cloth))
-        out.append(Part(P([0, 3.98, -0.4]), S([1.75, 0.62, 0.66]), shirt, Ry, shape="rbox", rad=0.28 * k, mat=cloth))   # hood
-        out.append(Part(P([0, 4.0, 0.1]), S([1.45, 0.22, 0.95]), _shade(shirt, 1.06), Ry, shape="rbox", rad=0.1 * k, mat=cloth))
+        out.append(Part(P([0, 3.05 + tb / 2, 0]), S([2.1, 2.0 + tb, 1.1]), shirt, Rt, shape="rbox", rad=(0.12 if limbs == "block" else 0.32) * k,
+                        mat=cloth, decal=torso_decal))
+        out.append(Part(P([0, 2.12, 0]), S([2.12, 0.26, 1.13]), _shade(shirt, 0.85), Rt, shape="rbox", rad=0.12 * k, mat="Knit"))
+        out.append(Part(P([0, 2.62, 0.55]), S([1.3, 0.62, 0.1]), _shade(shirt, 1.12), Rt, shape="rbox", rad=0.05 * k, mat=cloth))
+        out.append(Part(P([0, 3.98, -0.4]), S([1.75, 0.62, 0.66]), shirt, Rt, shape="rbox", rad=0.28 * k, mat=cloth))   # hood
+        out.append(Part(P([0, 4.0, 0.1]), S([1.45, 0.22, 0.95]), _shade(shirt, 1.06), Rt, shape="rbox", rad=0.1 * k, mat=cloth))
         for sx in (-0.3, 0.3):     # drawstrings with metal tips
-            out.append(Part(P([sx, 3.6, 0.6]), S([0.07, 0.72, 0.07]), (240, 240, 240), Ry, shape="cylinder", mat="Fabric"))
-            out.append(Part(P([sx, 3.2, 0.6]), S([0.1, 0.13, 0.1]), (200, 200, 205), Ry, shape="cylinder", mat="Metal"))
+            out.append(Part(P([sx, 3.6, 0.6]), S([0.07, 0.72, 0.07]), (240, 240, 240), Rt, shape="cylinder", mat="Fabric"))
+            out.append(Part(P([sx, 3.2, 0.6]), S([0.1, 0.13, 0.1]), (200, 200, 205), Rt, shape="cylinder", mat="Metal"))
         if logo:
             if logo not in _LOGO: _LOGO[logo] = _logo_decal(logo if isinstance(logo, str) else "M")
-            out.append(Part(P([0.55, 3.45, 0.585]), S([0.36, 0.36, 0.05]), (245, 245, 245), Ry, shape="rbox", rad=0.04 * k,
+            out.append(Part(P([0.55, 3.45, 0.585]), S([0.36, 0.36, 0.05]), (245, 245, 245), Rt, shape="rbox", rad=0.04 * k,
                             decal=_LOGO[logo]))
     else:
-        out.append(Part(P([0, 3.0, 0]), S([2.0, 2.0, 1.0]), shirt, Ry, shape="rbox", rad=(0.1 if limbs == "block" else 0.22) * k, mat=cloth,
-                        decal=torso_decal))
+        out.append(Part(P([0, 3.0 + tb / 2, 0]), S([2.0, 2.0 + tb, 1.0]), shirt, Rt, shape="rbox", rad=(0.1 if limbs == "block" else 0.22) * k,
+                        mat=cloth, decal=torso_decal))
         if logo:
             if logo not in _LOGO: _LOGO[logo] = _logo_decal(logo if isinstance(logo, str) else "M")
-            out.append(Part(P([0, 3.3, 0.53]), S([0.6, 0.6, 0.02]), shirt, Ry, decal=_LOGO[logo]))
+            out.append(Part(P([0, 3.3, 0.53]), S([0.6, 0.6, 0.02]), shirt, Rt, decal=_LOGO[logo]))
     # ---------------- arms (pivot at the shoulder)
-    if limbs == "block":
-        for side, a, sa in ((-1, armL, armL_side), (1, armR, armR_side)):
-            Ra = Ry @ rot_z(rad(sa * side)) @ rot_x(-rad(a)); sh = P([1.5 * side, 3.86, 0])
-            def A(l): return sh + Ra @ S(l)
+    hand_pts = {}
+    for side_, a, sa, el, hand, hold, tw in ((-1, armL, armL_side, elbowL, handL, holdL, armL_twist), (1, armR, armR_side, elbowR, handR, holdR, armR_twist)):
+        Ra = Rt @ rot_z(rad(sa * side_)) @ rot_x(-rad(a)); sh = P([1.5 * side_, 3.86, 0])
+        if tw: Ra = Ra @ rot_y(rad(-tw * side_))
+        Rb = rot_x(-rad(el)) if abs(el) > 1e-6 else None
+        it = []
+        if limbs == "block":
             if outfit == "hoodie" or sleeves == "long":
-                out.append(Part(A([0, -0.79, 0]), S([1.0, 1.58, 1.0]), sleeve_color or shirt, Ra, bevel=0.05 * k, mat=cloth, decal=arm_decal))
-                out.append(Part(A([0, -1.79, 0]), S([1.0, 0.42, 1.0]), skin, Ra, bevel=0.05 * k))
+                it.append(([0, -0.79, 0], [1.0, 1.58, 1.0], sleeve_color or shirt, _I3, dict(bevel=0.05 * k, mat=cloth, decal=arm_decal)))
+                it.append(([0, -1.79, 0], [1.0, 0.42, 1.0], skin, _I3, dict(bevel=0.05 * k)))
             else:
-                out.append(Part(A([0, -0.4, 0]), S([1.0, 0.8, 1.0]), sleeve_color or shirt, Ra, bevel=0.05 * k, mat=cloth, decal=arm_decal))
-                out.append(Part(A([0, -1.4, 0]), S([1.0, 1.2, 1.0]), skin, Ra, bevel=0.05 * k))
-    else:
-        for side, a, sa, hand in ((-1, armL, armL_side, handL), (1, armR, armR_side, handR)):
-            Ra = Ry @ rot_z(rad(sa * side)) @ rot_x(-rad(a)); sh = P([1.5 * side, 3.86, 0])
-            def A(l): return sh + Ra @ S(l)
+                it.append(([0, -0.4, 0], [1.0, 0.8, 1.0], sleeve_color or shirt, _I3, dict(bevel=0.05 * k, mat=cloth, decal=arm_decal)))
+                it.append(([0, -1.4, 0], [1.0, 1.2, 1.0], skin, _I3, dict(bevel=0.05 * k)))
+            grip = np.array([0, -1.8, 0.0]); joint = -1.0
+        else:
             if outfit == "hoodie" or sleeves == "long":
-                out.append(Part(A([0, -0.8, 0]), S([1.02, 1.72, 1.02]), shirt, Ra, shape="rbox", rad=0.3 * k, mat=cloth))
-                out.append(Part(A([0, -1.6, 0]), S([0.9, 0.24, 0.9]), _shade(shirt, 0.85), Ra, shape="rbox", rad=0.1 * k,
-                                mat="Knit" if outfit == "hoodie" else cloth))
+                it.append(([0, -0.8, 0], [1.02, 1.72, 1.02], shirt, _I3, dict(shape="rbox", rad=0.3 * k, mat=cloth)))
+                it.append(([0, -1.6, 0], [0.9, 0.24, 0.9], _shade(shirt, 0.85), _I3, dict(shape="rbox", rad=0.1 * k,
+                                                                                         mat="Knit" if outfit == "hoodie" else cloth)))
             else:
-                out.append(Part(A([0, -0.36, 0]), S([1.06, 0.74, 1.06]), shirt, Ra, shape="rbox", rad=0.24 * k, mat=cloth))
-                out.append(Part(A([0, -1.05, 0]), S([0.88, 1.3, 0.88]), skin, Ra, shape="rbox", rad=0.28 * k))
-            # hand
+                it.append(([0, -0.36, 0], [1.06, 0.74, 1.06], shirt, _I3, dict(shape="rbox", rad=0.24 * k, mat=cloth)))
+                it.append(([0, -1.05, 0], [0.88, 1.3, 0.88], skin, _I3, dict(shape="rbox", rad=0.28 * k)))
             if hand == "point":
-                out.append(Part(A([0, -1.92, 0.05]), S([0.74, 0.5, 0.7]), skin, Ra, shape="rbox", rad=0.22 * k))
-                out.append(Part(A([0, -2.3, 0.18]), S([0.2, 0.6, 0.2]), skin, Ra, shape="rbox", rad=0.09 * k))
-                out.append(Part(A([-0.3 * side, -2.0, 0.22]), S([0.18, 0.35, 0.18]), skin, Ra @ rot_z(rad(25 * side)), shape="rbox", rad=0.08 * k))
+                it.append(([0, -1.92, 0.05], [0.74, 0.5, 0.7], skin, _I3, dict(shape="rbox", rad=0.22 * k)))
+                it.append(([0, -2.3, 0.18], [0.2, 0.6, 0.2], skin, _I3, dict(shape="rbox", rad=0.09 * k)))
+                it.append(([-0.3 * side_, -2.0, 0.22], [0.18, 0.35, 0.18], skin, rot_z(rad(25 * side_)), dict(shape="rbox", rad=0.08 * k)))
             elif hand == "fist":
-                out.append(Part(A([0, -1.94, 0.02]), S([0.74, 0.56, 0.74]), skin, Ra, shape="rbox", rad=0.25 * k))
+                it.append(([0, -1.94, 0.02], [0.74, 0.56, 0.74], skin, _I3, dict(shape="rbox", rad=0.25 * k)))
             else:
-                out.append(Part(A([0, -1.98, 0]), S([0.76, 0.62, 0.62]), skin, Ra, shape="rbox", rad=0.22 * k))
-                out.append(Part(A([0.32 * side, -1.84, 0.16]), S([0.18, 0.36, 0.18]), skin, Ra, shape="rbox", rad=0.08 * k))
+                it.append(([0, -1.98, 0], [0.76, 0.62, 0.62], skin, _I3, dict(shape="rbox", rad=0.22 * k)))
+                it.append(([0.32 * side_, -1.84, 0.16], [0.18, 0.36, 0.18], skin, _I3, dict(shape="rbox", rad=0.08 * k)))
+            grip = np.array([0, -1.98, 0.0]); joint = -1.0
+        _limb(out, it, sh, Ra, joint, Rb, k)
+        J = np.array([0, joint, 0.0]); Rg = Ra @ (Rb if Rb is not None else _I3)
+        g = sh + Ra @ ((J + (Rb if Rb is not None else _I3) @ (grip - J)) * k)
+        hand_pts["handL" if side_ < 0 else "handR"] = (g, Rg)
+        if hold: _attach(out, hold, g, Rg, k)
     # ---------------- head + face
-    Rh = Ry @ rot_y(rad(head_yaw)) @ rot_x(rad(head_tilt))
     hc = P([0, 4.66, 0])
+    hy, ht = head_yaw, head_tilt; ex, eyv = eyes
+    if look_at is not None:
+        hw = Bw + Rroot @ hc
+        d = (Rroot @ Rt).T @ (np.asarray(look_at, float) - hw)
+        yw = math.degrees(math.atan2(d[0], d[2])); pt = math.degrees(math.atan2(d[1], math.hypot(d[0], d[2])))
+        hy = head_yaw + float(np.clip(yw, -60, 60)); ht = head_tilt + float(np.clip(-pt * 0.8, -22, 30))
+        ex = float(np.clip((yw - (hy - head_yaw)) / 20 + yw / 150, -1, 1)) if eyes == (0.0, 0.0) else ex
+        eyv = float(np.clip(-pt / 45, -1, 1)) if eyes == (0.0, 0.0) else eyv
+    Rh = Rt @ rot_y(rad(hy)) @ rot_x(rad(ht)) @ rot_z(rad(-head_roll))
     def H(l): return hc + Rh @ S(l)
-    out.append(Part(hc, S([1.3, 1.26, 1.3]), skin, Rh, shape="head", decal=face(expr, face_style)))
+    out.append(Part(hc, S([1.3, 1.26, 1.3]), skin, Rh, shape="head", decal=face(expr, face_style, talk, blink, (ex, eyv))))
     # ---------------- hair
     if hair_style != "bald":
         hm = "Hair"
@@ -1156,7 +1403,6 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
         out.append(Part(H([0, 0.14 + back[1], -0.44]), S([1.38, back[0], 0.56]), hair, Rh, shape="rbox", rad=0.24 * k, mat=hm))
         if hair_style in ("messy", "spiky"):
             rng = np.random.default_rng(seed)
-            # fringe falling over the forehead
             def spike(base_pt, dvec, ln, r1):
                 dvec = norm(dvec)
                 out.append(Part(H(np.asarray(base_pt) + dvec * (ln / 2 - r1)), S([2 * r1, ln, 2 * r1 * 0.8]), hair,
@@ -1200,6 +1446,24 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
             hcol = hcol or "Bright red"
             out.append(Part(H([0, 0.52, 0]), S([1.44, 0.56, 1.44]), hcol, Rh, shape="head", mat="Cotton"))
             out.append(Part(H([0, 0.34, 0.76]), S([1.1, 0.08, 0.7]), hcol, Rh, shape="rbox", rad=0.03 * k, mat="Cotton"))
+    # ---------------- đặt vào thế giới: xoay cả người, nhấc, co giãn
+    q = float(squash); sq = np.array([1 / math.sqrt(q), q, 1 / math.sqrt(q)]) if abs(q - 1) > 1e-6 else None
+    drop = 0.0
+    if grounded:                                     # điểm thấp nhất (sau khi xoay cả người) chạm mặt đất base_y
+        low = min(((Rroot @ ((p.corners() - 0) * (sq if sq is not None else 1)).T)[1].min()) for p in out
+                  if p.shape not in ("spike",))
+        drop = -low
+    Bw = Bw + np.array([0, drop, 0])
+    for p in out:
+        c = p.c
+        if sq is not None:
+            c = c * sq; p.s = p.s * np.linalg.norm(sq[:, None] * p.R, axis=0)
+        p.c = Bw + Rroot @ c; p.R = Rroot @ p.R
+    if anchors is not None:
+        W_ = lambda v: Bw + Rroot @ (v * (sq if sq is not None else 1))
+        for nm, (g, Rg) in hand_pts.items(): anchors[nm] = W_(g)
+        anchors["head"] = W_(hc); anchors["hip"] = W_(H0); anchors["chest"] = W_(P([0, 3.3, 0.5]))
+        anchors["R_handL"] = Rroot @ hand_pts["handL"][1]; anchors["R_handR"] = Rroot @ hand_pts["handR"][1]
     return out
 
 
@@ -1296,3 +1560,15 @@ def road(x, z, length=200, width=18, yaw=0.0, sidewalk=(178, 150, 132)):
     for zz in np.arange(-length / 2 + 3, length / 2, 8):
         out.append(Part(Q([0, 0.21, zz]), (0.5, 0.02, 4), "White", R, shadow=False))
     return out
+
+
+def zoom_blur(rgb, amt, center=None):
+    """Nhòe zoom (dùng ở khung giật zoom): amt 0..1. Trộn vài bản phóng to quanh tâm khung."""
+    if amt <= 0.01: return rgb
+    h, w = rgb.shape[:2]; cx, cy = center or (w / 2, h * 0.42)
+    acc = rgb.astype(np.float32); n = 6
+    for i in range(1, n):
+        s = 1 + 0.035 * amt * i / (n - 1)
+        M = np.float32([[s, 0, cx * (1 - s)], [0, s, cy * (1 - s)]])
+        acc += cv2.warpAffine(rgb, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
+    return np.clip(acc / n + 0.5, 0, 255).astype(np.uint8)

@@ -329,6 +329,12 @@ Dùng tên tiếng Việt hoặc tiếng Anh trong `SFX`. Nghe thử: mở `nghe
 | `ech_keu` | frog | ếch kêu |
 | `ong_vo_ve` | bee | ong vo ve |
 | `meo_xi` | hiss | mèo xì giận |
+| `ga_gay` | rooster | gà gáy ò ó o |
+| `heo_keu` | oink | heo kêu ụt ịt |
+| `ngua_hi` | neigh | ngựa hí |
+| `cuu_keu` | baa | cừu kêu be be |
+| `chip_chip` | squeak_small | thỏ, sóc kêu chíp chíp |
+| `cao_keu` | fox | cáo kêu ăng ẳng |
 
 ## Tiếng nền
 

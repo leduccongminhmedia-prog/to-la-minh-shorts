@@ -1,110 +1,240 @@
-"""ep_mau.py - tập mẫu ngắn (~6,6 giây) dùng làm khuôn cho epN.py.
-Bản xem nhanh:  TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 ep_mau.py 0 2 & TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 ep_mau.py 1 & wait
-                TAG=nhap python3 ep_mau.py ghep
-Bản thật:       python3 ep_mau.py 0 2 & python3 ep_mau.py 1 & wait ;  python3 ep_mau.py ghep
-Cảnh đã render (shotK.mp4) sẽ được bỏ qua; muốn làm lại cảnh nào thì xóa đúng file đó."""
-import os, sys, subprocess, numpy as np
+"""ep_mau.py - khuôn một tập (bản này là clip thử 10 giây: Minh, mèo, chó dưới tuyết). Chép thành epN.py, viết cảnh mới.
+
+Có sẵn: máy quay theo tên cỡ cảnh (cam.py), động tác theo tên (chuyen_dong.py), con vật (dong_vat.py), hiệu ứng
+(hieu_ung.py), miệng nhép theo giọng + chớp mắt (dien.py), hiệu ứng âm thanh theo cảnh (at), dựng song song chia đoạn
+(làm tiếp được nếu bị dừng), ghép + phụ đề + nhạc, ghi cảnh báo khung hình cho kiem_tra.py. Không có đoạn kết logo.
+
+    python3 ep_mau.py info                         # số cảnh, mốc giây
+    SCALE=0.3 SRES=768 python3 ep_mau.py sheet 0:0.5 1:1.0 ...     # xem thử khung (k:giây trong cảnh)
+    TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 ep_mau.py render   # bản xem nhanh
+    python3 ep_mau.py render                       # bản thật (FPS 30, SCALE 0.667)
+    python3 ep_mau.py lai 3                        # xóa cảnh 3 để dựng lại
+    python3 ep_mau.py ghep                         # nối hình + hiệu ứng âm thanh + nhạc (+ giọng, phụ đề nếu có)
+    python3 kiem_tra.py mau_video.mp4 --khung mau_khung.txt
+
+Giọng: đặt GIONG=voice_final.wav PHU_DE=subs.json (do ghep_giong.py tạo) trước render để miệng nhép đúng, và trước ghep.
+"""
+import os, sys, subprocess, time
+import numpy as np
 from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
 from rbx3d import *
-import subs as SB
-import sfx
+import sfx, dien
+import cam as C
+import chuyen_dong as cd
+import dong_vat as dv
+import hieu_ung as hu
 
 FPS = int(os.environ.get("FPS", 30)); SCALE = float(os.environ.get("SCALE", 0.667)); SRES = int(os.environ.get("SRES", 1536))
-TAG = os.environ.get("TAG", "shot")
-DAY, NIGHT = Lighting("day"), Lighting("night")
+TAG = os.environ.get("TAG", "mau"); JOBS = int(os.environ.get("JOBS", os.cpu_count() or 2))
+GIONG = os.environ.get("GIONG"); PHU_DE = os.environ.get("PHU_DE")
+MIENG = dien.Mieng(GIONG)                       # miệng nhép theo giọng; chưa có giọng thì luôn khép
+TUYET = Lighting("snow")
 
 
-# ---------------- bối cảnh tĩnh: dựng một lần
-def street(night=False):
-    P = road(0, -10, length=260, width=18, yaw=90)
-    P += house(-22, -34, lit=night) + house(0, -36, w=14, wall="Pastel Blue", wall_mat="WoodPlanks", roof="Dark stone grey", lit=night)
-    P += house(22, -34, wall="Sand red", roof="Reddish brown", lit=night)
-    P += tree(-11, -24, 0.9) + tree(12, -25, 1.0, leaves="Dark green") + fence(-30, -22, 30, -22)
-    P += lamp_post(-6, -19, on=night) + lamp_post(9, -19, on=night)
-    P += [Part((-14, 2.5, -19.5), (8, 5, 1), "Brick yellow", mat="Brick")]
+# ---------------- bối cảnh tĩnh: dựng một lần ở mức module
+def _canh_tuyet():
+    P = []
+    for x, z, s in ((-9, -14, 1.2), (8, -18, 1.4), (-15, -24, 1.6), (15, -8, 1.1), (-13, 2, 1.0), (21, -26, 1.7), (-4, -30, 1.5)):
+        P += hu.thong_tuyet(x, z, s)
+    P += hu.nguoi_tuyet(6.5, -7.5, 0.9, yaw=-20)
+    P += hu.phu_tuyet(fence(-18, -12, -6, -20, color=(150, 110, 80)))
+    P += hu.phu_tuyet(house(2, -34, w=14, d=10, h=8, wall="Brick yellow", roof="Bright red"))
     return P
-STREET_DAY, STREET_NIGHT = street(), street(True)
+NEN = _canh_tuyet()
+ZM = -8 + cd.dong("di", 1.6)["_tien"]           # chỗ Minh dừng lại sau khi đi 1.6 giây
+M0 = (0.0, 0.0, ZM)
+MEO = (2.6, 0.0, ZM + 1.0)                      # chỗ mèo ngồi
+CHO = (-2.7, 0.0, ZM + 1.7)
 
 
-# ---------------- hàm dựng từng cảnh: build(t) -> (parts, lighting, kwargs render)
-def s_coins(t):
-    P = list(STREET_DAY)
-    P += minh((0, 0.2, -17), yaw=12, expr="happy", armR=25 + 20 * np.sin(t * 6), armL=-5)
-    for i, (x, z) in enumerate(((-2.4, -14.8), (-1.5, -15.4), (2.2, -14.6))):
-        P += coin((x, 0.32, z), flat=True, spin=i * 30)
-    P += coin((2.6, 1.6 + 0.15 * np.sin(t * 4), -15.4), spin=t * 220, s=1.3)
-    return P, DAY, dict(dof=0.45)
-
-def s_close(t):
-    P = list(STREET_DAY)
-    P += minh((0, 0.2, -17), yaw=12, expr="surprised" if t < 0.9 else "laugh", head_tilt=-4 if t < 0.9 else 3)
-    return P, DAY, dict(dof=0.7)
-
-def s_night(t):
-    P = list(STREET_NIGHT)
-    P += minh((0, 0.2, -17), yaw=-8, expr="wink", armR=88)
-    P += coin((-2.0, 0.32, -14.8), flat=True) + coin((1.8, 0.32, -15.0), flat=True, spin=40)
-    return P, NIGHT, dict(dof=0.5)
+def meo(T):
+    """Mèo chạy vào từ bên phải (tới nơi ở giây 2.7) rồi ngồi nhìn Minh."""
+    t_toi = 2.7; v = dv.toc_do("meo", "chay")
+    if T < t_toi:
+        return dv.con_vat("meo", (MEO[0] + v * (t_toi - 1.6), 0, MEO[2]), T - 1.6, yaw=-90, dong="chay")
+    return dv.con_vat("meo", MEO, T, yaw=-55, dong="ngoi", look_at=(0, 4.5, ZM))
 
 
-SHOTS = [  # (giây, (cam_đầu, target_đầu), (cam_cuối, target_cuối), build)
-    (2.2, ((5.5, 6.0, -1.0), (0, 3.4, -17)), ((3.2, 5.0, -8.5), (0, 3.6, -17)), s_coins),       # đẩy vào
-    (2.0, ((1.8, 5.3, -11.0), (0, 4.55, -17)), ((0.8, 5.05, -11.8), (0, 4.55, -17)), s_close),  # cận mặt, giật zoom ở 0,9 s
-    (2.4, ((-4.5, 5.0, -6.5), (0, 4.0, -17)), ((-1.5, 5.0, -7.5), (0, 4.0, -17)), s_night),    # trượt ngang, ban đêm
+def cho(T, dong="nhay"):
+    return dv.con_vat("cho", CHO, T, yaw=55, dong=dong)
+
+
+# ---------------- cảnh: build(t, T) -> (parts, lighting, kwargs render, anchors). t = giây trong cảnh, T = giây trên video
+def s_di_toi(t, T):             # 1. toàn cảnh: Minh đi tới trong tuyết
+    an = {}
+    P = NEN + cd.minh_dong((0, 0, -8), "di", T, yaw=0, expr="happy", blink=dien.chop(T), anchors=an)
+    return P, TUYET, dict(dof=0.35), an
+
+def s_giat_minh(t, T):          # 2. trung cảnh: khựng lại, giật mình vì mèo phi tới
+    an = {}
+    ten = ("dung_tho", "giat_minh", 0.25)
+    P = NEN + cd.minh_dong(M0, ten, t, yaw=25, expr="surprised" if t > 0.25 else "smile", blink=dien.chop(T), anchors=an) + meo(T)
+    return P, TUYET, dict(dof=0.5), an
+
+def s_cho_nhay(t, T):           # 3. toàn thân máy thấp: chó nhảy mừng, Minh cười rung vai
+    an = {}
+    P = NEN + cd.minh_dong(M0, "cuoi_rung_vai", t, yaw=-20, blink=dien.chop(T), anchors=an) + cho(T) + meo(T)
+    return P, TUYET, dict(dof=0.4), an
+
+def s_meo_can(t, T):            # 4. cận mèo: ngồi nhìn máy, tim bay lên
+    an = {}
+    P = NEN + cd.minh_dong(M0, "dung_tho", T, yaw=40, blink=dien.chop(T), anchors=an) + cho(T, "ve_duoi")
+    P += dv.con_vat("meo", MEO, T, yaw=-30, dong="ngoi", look_at=CAM_MEO_POS,
+                    them=dict(hr=14 * min(1, max(0, (t - 0.5) / 0.25)), ear=-28 if 0.9 < t < 1.0 else 0))
+    return P, TUYET, dict(dof=0.35), an
+
+def s_truot_nga(t, T):          # 5. toàn thân: trượt chân ngã ngửa, tuyết tung
+    an = {}
+    P = NEN + cd.minh_dong(M0, ("dung", "nga_ngua", 0.2), t, yaw=10, blink=0, anchors=an) + cho(T, "so") + meo(T)
+    return P, TUYET, dict(dof=0.4), an
+
+def s_choang(t, T):             # 6. cận trung nhìn từ trên: ngồi bệt choáng, sao bay quanh đầu
+    an = {}
+    P = NEN + cd.minh_dong(M0, "ngoi_bet", t, yaw=15, expr="surprised", blink=dien.chop(T), anchors=an, them=dict(head_roll=10 * np.sin(t * 6)))
+    P += cho(T, "ve_duoi") + dv.con_vat("meo", MEO, T, yaw=-70, dong="keu" if t > 0.4 else "nhin", look_at=an.get("head", (0, 3, ZM)))
+    return P, TUYET, dict(dof=0.6), an
+
+def s_vay(t, T):                # 7. kéo ra toàn cảnh: đứng dậy cười vẫy tay, chó nhảy, tuyết rơi
+    an = {}
+    P = NEN + cd.minh_dong(M0, "vay_tay", t, yaw=18, expr="laugh", blink=dien.chop(T), anchors=an) + cho(T) + meo(T)
+    return P, TUYET, dict(dof=0.3), an
+
+
+def bam_nga(t):                 # máy bám theo đầu Minh khi ngã (để mặt không rơi xuống vùng phụ đề)
+    a = {}; cd.minh_dong(M0, ("dung", "nga_ngua", 0.2), t, yaw=10, anchors=a)
+    return a["head"]
+
+
+_an = {}; cd.minh_dong(M0, "ngoi_bet", 0.0, yaw=15, anchors=_an); DAU_NGOI = _an["head"]
+_an = {}; dv.con_vat("meo", MEO, 0.0, yaw=-30, dong="ngoi", anchors=_an); MEO_DAU = _an["head"]
+CAM_MEO_POS = None
+
+
+def S(dur, canh, build, fx=None): return (dur, canh, build, fx)
+SHOTS = [   # cảnh liền nhau đổi cỡ hoặc góc ≥30°; máy luôn chạy
+    S(1.6, C.Canh("toan_canh", (0, 0, -3.5), huong=0, goc=18, kieu="day_vao", manh=1.4, span=14), s_di_toi),
+    S(1.4, C.Canh("toan_than", (1.3, 0, ZM + 0.5), huong=25, goc=-30, kieu="giat", giat_luc=0.3, giat_manh=0.18, span=10.5),
+      s_giat_minh, lambda im, cam, t, T, an: hu.dau_tren_dau(im, cam, an["head"], t - 0.3, "!", dai=1.0)),
+    S(1.6, C.Canh("trung_canh", (-1.3, 0, ZM + 0.8), huong=0, goc=16, kieu="truot_phai", nhin_len="duoi", span=9.6), s_cho_nhay),
+    S(1.4, C.Canh("can_trung", MEO, huong=-30, goc=10, kieu="day_vao", diem=MEO_DAU, span=4.4), s_meo_can,
+      lambda im, cam, t, T, an: hu.lap_lanh(hu.dau_tren_dau(im, cam, MEO_DAU, t - 0.25, "tim", dai=None, co=0.42),
+                                            cam, MEO_DAU + np.array([0, 0.5, 0]), t, so=5, lap=True, co=0.45)),
+    S(1.6, C.Canh("toan_than", M0, huong=10, goc=-85, kieu="keo_ra+rung", manh=0.8, span=11, diem=bam_nga, nhin_len=22), s_truot_nga,
+      lambda im, cam, t, T, an: hu.khoi_bui(im, cam, np.array(M0) + np.array([0, 0, -2.2]), t - 0.65, co=1.3, mau=(245, 248, 252))),
+    S(1.2, C.Canh("can_trung", M0, huong=15, goc=-20, kieu="giat", giat_luc=0.35, giat_manh=0.15, nhin_len="tren", diem=DAU_NGOI, span=5.8),
+      s_choang, lambda im, cam, t, T, an: hu.dau_tren_dau(hu.lap_lanh(im, cam, an["head"] + np.array([0, 0.9, 0]), t, so=5, lap=True, co=0.6),
+                                                          cam, an["head"], t - 0.35, "?", dai=None, co=0.8)),
+    S(1.2, C.Canh("toan_canh", (0, 0, ZM), huong=18, goc=6, kieu="keo_ra", span=16), s_vay),
 ]
-JOLT = {1: (0.9, 0.18, 0.2)}     # cảnh 1: giật zoom tại 0,9 s, dài 0,18 s, tiến 20% quãng tới target
+CAM_MEO_POS = SHOTS[3][1](0.7).pos
+N = len(SHOTS)
+START = [sum(s[0] for s in SHOTS[:k]) for k in range(N + 1)]; DUR = START[N]
 
-SFX = [(0.0, "luot"), (0.15, "lap_lanh", -8), (1.2, "dong_xu"),
-       (2.2 + 0.9, "giat_zoom"), (2.2 + 1.0, "nhun"),
-       (4.2, "luot_nhanh"), (4.5, "phep_thuat", -4), (5.2, "ting", -6), (6.0, "chot_hai", -3)]
-SUBS = []   # phụ đề chèn sau khi có giọng (mục B2 của SKILL.md)
-
-
-def camera_at(k, t):
-    dur, (p0, t0), (p1, t1), _ = SHOTS[k]; u = t / dur
-    p = np.array(p0) + (np.array(p1) - np.array(p0)) * u; tg = np.array(t0) + (np.array(t1) - np.array(t0)) * u
-    if k in JOLT:
-        ts, d, amt = JOLT[k]; j = np.clip((t - ts) / d, 0, 1); j = 1 - (1 - j) ** 3
-        p = p + (tg - p) * amt * j
-    return Camera(p, tg, fov=58)
+def at(k, t, name, db=0, *rest): return (START[k] + t, name, db) + rest
+SFX = [at(0, 0.0, "gio", -10), at(0, 0.1, "buoc_chan", -8),
+       at(1, 0.0, "luot", -6), at(1, 0.2, "meo", -3), at(1, 0.3, "giat_zoom", -2), at(1, 0.3, "bat_ngo", -4),
+       at(2, 0.0, "luot_nhanh", -6), at(2, 0.25, "cho_sua", -4), at(2, 0.4, "nhun", -6), at(2, 1.3, "nhun", -6),
+       at(3, 0.0, "luot", -8), at(3, 0.25, "bat_ra", -6), at(3, 0.4, "lung_linh", -10), at(3, 0.8, "meo", -6, 0.0, 3),
+       at(4, 0.0, "luot_nhanh", -6), at(4, 0.25, "truot_chan", -2), at(4, 0.65, "bet", -1), at(4, 0.7, "roi", -6),
+       at(5, 0.0, "luot", -8), at(5, 0.35, "thac_mac", -3), at(5, 0.4, "chip_chip", -10),
+       at(6, 0.0, "luot_nhanh", -8), at(6, 0.2, "cho_sua", -6), at(6, 0.3, "cuoi_dam_dong", -14)]
 
 
-def frame(k, t):
-    parts, light, kw = SHOTS[k][3](t)
-    fr = Image.fromarray(render(camera_at(k, t), light, parts, scale=SCALE, shadow_res=SRES, seed=int(t * FPS), **kw)).convert("RGBA")
-    if SUBS: SB.draw(fr, sum(s[0] for s in SHOTS[:k]) + t, SUBS)
-    return fr.convert("RGB")
+def frame(k, t, subs=None, khung=None):
+    T = START[k] + t
+    parts, light, kw, an = SHOTS[k][2](t, T)
+    cam, blur = SHOTS[k][1].voi_mo(t)
+    im = render(cam, light, parts, ground="Snow", scale=SCALE, shadow_res=SRES, seed=int(T * FPS), **kw)
+    im = hu.tuyet(im, cam, T, mat_do=0.9)
+    if SHOTS[k][3]: im = SHOTS[k][3](im, cam, t, T, an)
+    im = zoom_blur(im, blur)
+    if khung is not None and k not in (0, 3, 6) and an:     # cảnh 1, 4, 7 cố ý không lấy Minh làm chủ thể
+        khung += C.kiem_khung(cam, an, f"cảnh {k + 1} giây {t:.1f}")
+    fr = Image.fromarray(im)
+    if subs:
+        import subs as SB; fr = fr.convert("RGBA"); SB.draw(fr, T, subs); fr = fr.convert("RGB")
+    return fr
 
 
-def render_shot(k):
-    out = f"{TAG}{k}.mp4"
-    if os.path.exists(out): return
-    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS),
-                          "-i", "-", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", out + ".part.mp4"],
-                         stdin=subprocess.PIPE)
-    for i in range(int(round(SHOTS[k][0] * FPS))): p.stdin.write(frame(k, i / FPS).tobytes())
-    p.stdin.close()
-    if p.wait() == 0: os.rename(out + ".part.mp4", out)
+# ---------------- dựng song song: chia mọi cảnh thành đoạn ≤ CH khung, các tiến trình tự nhận đoạn còn trống
+CH = 15
+def chunks():
+    out = []
+    for k in range(N):
+        n = int(round(SHOTS[k][0] * FPS))
+        for f0 in range(0, n, CH): out.append((k, f0, min(n, f0 + CH)))
+    return out
 
+def _dir(): d = f"{TAG}_doan"; os.makedirs(d, exist_ok=True); return d
 
-def ghep(music="assets/numbers.mp3"):
-    """Ghép cảnh + hiệu ứng âm thanh + nhạc Numbers (1.15x). Khi đã có voice.wav thì dùng lệnh trộn đủ ở SKILL.md mục D."""
-    dur = sum(s[0] for s in SHOTS)
+def worker():
+    d = _dir()
+    for k, f0, f1 in chunks():
+        out = f"{d}/{k:03d}_{f0:04d}.mp4"; lock = out + ".lock"
+        if os.path.exists(out): continue
+        try: fd = os.open(lock, os.O_CREAT | os.O_EXCL); os.close(fd)
+        except FileExistsError: continue
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", str(FPS),
+                              "-i", "-", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", out + ".part.mp4"],
+                             stdin=subprocess.PIPE)
+        kh = []
+        for i in range(f0, f1): p.stdin.write(np.asarray(frame(k, i / FPS, khung=kh)).tobytes())
+        p.stdin.close()
+        if p.wait() == 0:
+            os.rename(out + ".part.mp4", out)
+            with open(out + ".khung.txt", "w", encoding="utf-8") as f: f.write("\n".join(kh))
+        os.remove(lock)
+
+def render_all():
+    d = _dir()
+    for f in os.listdir(d):
+        if f.endswith(".lock") or f.endswith(".part.mp4"): os.remove(os.path.join(d, f))   # dọn đoạn dở của lần trước
+    t0 = time.time(); total = len(chunks())
+    ps = [subprocess.Popen([sys.executable, __file__, "_worker"]) for _ in range(JOBS)]
+    while any(p.poll() is None for p in ps):
+        time.sleep(20); xong = len([f for f in os.listdir(d) if f.endswith(".mp4") and not f.endswith(".part.mp4")])
+        print(f"  {xong}/{total} đoạn, {time.time() - t0:.0f} giây", flush=True)
+    print("dựng xong:", f"{time.time() - t0:.0f} giây")
+
+def lai(ks):
+    d = _dir()
+    for f in os.listdir(d):
+        if int(f[:3]) in ks: os.remove(os.path.join(d, f))
+
+def sheet(specs, cols=4):
+    ims = []
+    for sp in specs:
+        k, t = sp.split(":"); kh = []
+        ims.append(frame(int(k), float(t), khung=kh).resize((270, 480), Image.LANCZOS))
+        for w in kh: print("  !", w)
+    rows = (len(ims) + cols - 1) // cols; sh = Image.new("RGB", (270 * cols, 480 * rows), (20, 20, 20))
+    for i, im in enumerate(ims): sh.paste(im, ((i % cols) * 270, (i // cols) * 480))
+    sh.save(f"{TAG}_sheet.jpg", quality=88); print("->", f"{TAG}_sheet.jpg")
+
+def ghep():
+    d = _dir(); files = [f"{d}/{k:03d}_{f0:04d}.mp4" for k, f0, _ in chunks()]
+    thieu = [f for f in files if not os.path.exists(f)]
+    if thieu: raise SystemExit(f"Còn {len(thieu)} đoạn chưa dựng: chạy lại 'render'.")
     with open(f"{TAG}_list.txt", "w") as f:
-        for k in range(len(SHOTS)): f.write(f"file '{TAG}{k}.mp4'\n")
+        for x in files: f.write(f"file '{x}'\n")
+    with open(f"{TAG}_khung.txt", "w", encoding="utf-8") as f:
+        for x in files:
+            if os.path.exists(x + ".khung.txt"): f.write(open(x + ".khung.txt", encoding="utf-8").read() + "\n")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{TAG}_list.txt", "-c", "copy", f"{TAG}_hinh.mp4"], check=True)
-    sfx.mix(SFX, dur, f"{TAG}_sfx.wav")
-    fc = (f"[1:a]atrim=0:{dur * 1.15:.3f},asetpts=N/SR/TB,asetrate=48000*1.15,aresample=44100,atrim=0:{dur:.3f},asetpts=N/SR/TB,"
-          f"aformat=channel_layouts=stereo,volume=0.42,afade=t=in:st=0:d=0.3,afade=t=out:st={dur - 1.5:.3f}:d=1.5[m];"
-          f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.9[s];"
-          f"[m][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.85:level=0[a]")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{TAG}_hinh.mp4", "-stream_loop", "-1", "-i", music, "-i", f"{TAG}_sfx.wav",
-                    "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                    "-t", f"{dur:.3f}", "-movflags", "+faststart", f"{TAG}_ep_mau.mp4"], check=True)
-    print("->", f"{TAG}_ep_mau.mp4")
+    sfx.mix(SFX, DUR, f"{TAG}_sfx.wav")
+    cmd = [sys.executable, "hoan_thien.py", "--hinh", f"{TAG}_hinh.mp4", "--sfx", f"{TAG}_sfx.wav", "--ra", f"{TAG}_video.mp4"]
+    if GIONG: cmd += ["--giong", GIONG]
+    if PHU_DE: cmd += ["--phu_de", PHU_DE]
+    subprocess.run(cmd, check=True)
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["ghep"]: ghep()
-    else:
-        for k in map(int, sys.argv[1:]): render_shot(k)
+    a = sys.argv[1:]
+    if a[:1] == ["_worker"]: worker()
+    elif a[:1] == ["render"]: render_all()
+    elif a[:1] == ["ghep"]: ghep()
+    elif a[:1] == ["sheet"]: sheet(a[1:])
+    elif a[:1] == ["lai"]: lai([int(x) for x in a[1:]])
+    elif a[:1] == ["info"]: print(N, "cảnh", [round(x, 2) for x in START], "dài", round(DUR, 2), "giây")
+    else: print(__doc__)

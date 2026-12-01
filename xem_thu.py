@@ -1,7 +1,11 @@
 """xem_thu.py - vẽ nhanh bảng xem thử (contact sheet).
     python3 xem_thu.py nhan_vat      -> bang_nhan_vat.jpg  (mọi nhân vật trong nhanvat.CAST)
     python3 xem_thu.py ban_do        -> bang_ban_do.jpg    (mọi bối cảnh trong bando.py, kèm thời gian dựng mỗi khung)
-    python3 xem_thu.py mat           -> bang_bieu_cam_d.jpg (24 biểu cảm kiểu mặt "d" + vài chi tiết thêm)"""
+    python3 xem_thu.py mat           -> bang_bieu_cam_d.jpg (24 biểu cảm kiểu mặt "d" + vài chi tiết thêm)
+    python3 xem_thu.py dong_tac      -> bang_chuyen_dong.jpg (mọi động tác + tư thế của chuyen_dong.py)
+    python3 xem_thu.py dong_vat      -> bang_dong_vat.jpg (15 con vật cạnh Minh + 12 động tác của chó)
+    python3 xem_thu.py hieu_ung      -> bang_hieu_ung.jpg (mọi hiệu ứng của hieu_ung.py)
+    python3 xem_thu.py co_canh       -> bang_co_canh.jpg (6 cỡ cảnh của cam.py, vạch mắt 40% + vùng phụ đề)"""
 import sys, time, numpy as np
 from PIL import Image, ImageDraw
 from rbx3d import *
@@ -55,5 +59,71 @@ def mat(out="bang_bieu_cam_d.jpg"):
     grid(tiles, 7, 160, 160, out)
 
 
+def _o(im, ten, w=216, h=384):
+    p = Image.fromarray(im).resize((w, h), Image.LANCZOS); d = ImageDraw.Draw(p)
+    d.rectangle((0, h - 22, w, h), fill=(0, 0, 0)); d.text((5, h - 18), ten, fill=(255, 255, 255)); return p
+
+
+def dong_tac(out="bang_chuyen_dong.jpg"):
+    import chuyen_dong as cd
+    T = {"di": 0.2, "chay": 0.15, "ron_ren": 0.4, "chay_tron": 0.15, "nhay_tai_cho": 0.45, "nhay_mung": 0.38, "lan": 0.2, "vay_tay": 0.1,
+         "dap_bua": 0.4, "gian_dam_chan": 0.3, "nhun_vai": 0.3, "vo_tay": 0.4, "ngu_gat": 2.4, "lac_dau": 0.15, "gat_dau": 0.2,
+         "nhay_toi": 0.5, "cui_chao": 0.6}
+    tiles = []; nen = [Part((0, -0.5, 0), (60, 1, 60), (190, 196, 190), mat="Concrete")]
+    for n in list(cd.MOTIONS) + list(cd.POSE):
+        t = T.get(n, cd.DAI.get(n, 0.6))
+        P = nen + cd.minh_dong((0, 0, 0), n, t, them=dict(_tien=0.0) if n in ("di", "chay", "chay_tron", "ron_ren", "lan", "day", "keo", "nhay_toi") else None)
+        im = render(Camera((5.5, 5.2, 10.5), (0, 2.9, 0), fov=58), Lighting("day"), P, ground="Concrete", scale=0.22, shadow_res=768, grain=0)
+        tiles.append(_o(im, n))
+    grid(tiles, 8, 216, 384, out)
+
+
+def dong_vat(out="bang_dong_vat.jpg"):
+    import dong_vat as dv
+    tiles = []
+    for l in dv.SPEC:
+        P = dv.con_vat(l, (0, 0, 0), 0.3, yaw=30, dong="tho") + minh((-3.3, 0, -1.5), yaw=20)
+        im = render(Camera((4.5, 4.2, 10.5), (-0.5, 2.6, 0), fov=58), Lighting("day"), P, ground="Grass", scale=0.22, shadow_res=768, grain=0)
+        tiles.append(_o(im, l))
+    for d in dv.DONG:
+        P = dv.con_vat("cho", (0, 0, 0), 0.35, yaw=-60, dong=d, them=dict(tien=0.0) if d in ("di", "chay") else None)
+        im = render(Camera((2.4, 3.2, 7.5), (0, 1.5, 0), fov=58), Lighting("day"), P, ground="Grass", scale=0.22, shadow_res=768, grain=0)
+        tiles.append(_o(im, f"cho {d}"))
+    grid(tiles, 9, 216, 384, out)
+
+
+def hieu_ung(out="bang_hieu_ung.jpg"):
+    import hieu_ung as hu, dong_vat as dv
+    an = {}
+    P = hu.thong_tuyet(-7, -10) + hu.thong_tuyet(8, -14, 1.3) + hu.nguoi_tuyet(6, -6) + minh((0, 0, 0), yaw=10, anchors=an)
+    P += dv.con_vat("meo", (2.4, 0, 1.0), 0.5, yaw=-40, dong="ngoi")
+    cam = Camera((2.0, 4.6, 11.5), (0, 3.2, 0), fov=58); lt = Lighting("snow")
+    base = render(cam, lt, P, ground="Snow", scale=0.4, shadow_res=1024, grain=0); hd = an["head"]
+    jobs = [("tuyet", lambda: hu.tuyet(base, cam, 1.0)), ("mua", lambda: hu.mua(base, cam, 1.0)), ("la_roi", lambda: hu.la_roi(base, cam, 1.0)),
+            ("nang_choi", lambda: hu.nang_choi(base, cam, Lighting("day"))), ("khoi_bui", lambda: hu.khoi_bui(base, cam, (0, 0, 0), 0.3)),
+            ("no", lambda: hu.no(base, cam, (3, 0, -3), 0.25)), ("lap_lanh", lambda: hu.lap_lanh(base, cam, (2.4, 1.8, 1.0), 0.5)),
+            ("mo_hoi", lambda: hu.mo_hoi(base, cam, hd, 0.3)), ("nuoc_mat suoi", lambda: hu.nuoc_mat(base, cam, hd, 0.4)),
+            ("nuoc_mat chay", lambda: hu.nuoc_mat(base, cam, hd, 0.6, kieu="chay"))]
+    for k in ["?", "!", "?!", "...", "tim", "zzz", "gian", "y_tuong"]:
+        jobs.append((f"dau_tren_dau {k}", (lambda k=k: hu.dau_tren_dau(base, cam, hd, 0.5, k))))
+    jobs += [("vach_toc_do tron", lambda: hu.vach_toc_do(base, 0.2)), ("vach_toc_do ngang", lambda: hu.vach_toc_do(base, 0.2, kieu="ngang")),
+             ("chop_trang", lambda: hu.chop_trang(base, 0.05))]
+    grid([_o(f(), n) for n, f in jobs], 7, 216, 384, out)
+
+
+def co_canh(out="bang_co_canh.jpg"):
+    import cam as C
+    an = {}; P = B.CONG_VIEN() + minh((0, 0, 0), yaw=15, anchors=an); tiles = []
+    for co, nl in [("toan_canh", "ngang"), ("toan_than", "ngang"), ("trung_canh", "ngang"), ("trung_canh", "tren"), ("trung_canh", "duoi"),
+                   ("can_trung", "ngang"), ("can_mat", "ngang")]:
+        cam = C.Canh(co, (0, 0, 0), huong=15, goc=25, kieu="dung_yen", nhin_len=nl)(0)
+        im = np.ascontiguousarray(render(cam, Lighting("day"), P, scale=0.25, shadow_res=768, grain=0))
+        im[int(0.4 * 1920) - 2:int(0.4 * 1920) + 2] = (230, 40, 40)
+        for y in (0.55, 0.74): im[int(y * 1920) - 2:int(y * 1920) + 2] = (250, 220, 40)
+        tiles.append(_o(im, f"{co} {nl}"))
+    grid(tiles, 7, 216, 384, out)
+
+
 if __name__ == "__main__":
-    {"nhan_vat": nhan_vat, "ban_do": ban_do, "mat": mat}[sys.argv[1] if len(sys.argv) > 1 else "ban_do"]()
+    {"nhan_vat": nhan_vat, "ban_do": ban_do, "mat": mat, "dong_tac": dong_tac, "dong_vat": dong_vat, "hieu_ung": hieu_ung,
+     "co_canh": co_canh}[sys.argv[1] if len(sys.argv) > 1 else "ban_do"]()

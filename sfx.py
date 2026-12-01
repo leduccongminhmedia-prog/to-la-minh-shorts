@@ -522,6 +522,44 @@ def laugh_crowd():
 
 
 # ====================================================================== danh mục
+def rooster():                     # gà gáy ò ó o o
+    def note(f_a, f_b, d, v=1.0):
+        f0 = _glide([(0, f_a), (d * 0.3, f_b), (d, f_b * 0.92)], d) * _vib(d, 7, 0.01)
+        src = _saw(f0, d) + _bp(_noise(d), 1500, 5000) * 0.15
+        x = _formants(src, [(_glide([(0, 700), (d, 900)], d), 1.0), (1800, 0.7), (3000, 0.25)], 0.18)
+        return x * _adsr(d, 0.03, 0.05, 0.9, 0.12) * v
+    return _rev(_at(1.6, (0, note(500, 620, 0.22), 1), (0.24, note(640, 820, 0.22), 1), (0.48, note(800, 900, 0.7), 1),
+                    (1.2, note(760, 560, 0.32, 0.8), 1)), 0.6, 0.18)
+def oink():                        # heo ụt ịt
+    def gr(d=0.2, f=160):
+        t = _t(d); f0 = _glide([(0, f), (d, f * 0.8)], d)
+        src = (_saw(f0, d) * 0.8 + _lp(_noise(d), 2500) * 0.6) * (0.6 + 0.4 * np.sin(2 * np.pi * 35 * t))
+        return _formants(src, [(600, 1.0), (1300, 0.7), (2600, 0.2)], 0.25) * _env(_n(d), 0.01, curve=3)
+    return _rev(_at(0.7, (0, gr(0.18, 170), 1), (0.26, gr(0.24, 150), 1)), 0.3, 0.15)
+def neigh():                       # ngựa hí
+    d = 1.3; t = _t(d)
+    f0 = _glide([(0, 700), (0.15, 1100), (0.5, 950), (1.0, 600), (d, 420)], d) * (1 + 0.06 * np.sin(2 * np.pi * 16 * t))
+    src = _saw(f0, d) + _bp(_noise(d), 1500, 6000) * 0.2
+    x = _formants(src, [(_glide([(0, 900), (d, 700)], d), 1.0), (2100, 0.6), (3300, 0.2)], 0.15)
+    return _rev(x * _adsr(d, 0.04, 0.1, 0.85, 0.3), 0.6, 0.2)
+def baa():                         # cừu be be
+    d = 0.9; t = _t(d); f0 = _glide([(0, 380), (0.1, 430), (d, 360)], d) * (1 + 0.05 * np.sin(2 * np.pi * 9 * t))
+    src = _saw(f0, d) * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * t)) + _bp(_noise(d), 1000, 4000) * 0.1
+    x = _formants(src, [(_glide([(0, 500), (0.15, 750), (d, 700)], d), 1.0), (1500, 0.6), (2600, 0.2)], 0.15)
+    return _rev(x * _adsr(d, 0.03, 0.1, 0.85, 0.25), 0.5, 0.15)
+def squeak_small():                # thỏ / sóc kêu chíp
+    items = []
+    for i, tt in enumerate((0, 0.13, 0.26)):
+        d = 0.07; f = _glide([(0, 2600 + 200 * i), (d, 3400)], d)
+        items.append((tt, _sin(f, d) * _env(_n(d), 0.004, curve=3), 0.7))
+    return _at(0.45, *items)
+def fox():                         # cáo kêu ăng ẳng
+    d = 0.35; f0 = _glide([(0, 900), (0.08, 1300), (d, 700)], d)
+    src = _saw(f0, d) + _bp(_noise(d), 2000, 6000) * 0.2
+    x = _formants(src, [(_glide([(0, 1100), (d, 800)], d), 1.0), (2500, 0.5)], 0.2) * _adsr(d, 0.01, 0.05, 0.8, 0.12)
+    return _rev(_at(0.9, (0, x, 1), (0.42, x, 0.85)), 0.5, 0.2)
+
+
 CATALOG = [  # (khóa, tên tiếng Việt, nhóm, mô tả)
     ("whoosh", "luot", "Chuyển cảnh", "lướt qua, chuyển cảnh, máy quay lướt"),
     ("swoosh", "luot_nhanh", "Chuyển cảnh", "lướt nhanh, chữ bay vào"),
@@ -633,6 +671,12 @@ CATALOG = [  # (khóa, tên tiếng Việt, nhóm, mô tả)
     ("frog", "ech_keu", "Động vật", "ếch kêu"),
     ("bee", "ong_vo_ve", "Động vật", "ong vo ve"),
     ("hiss", "meo_xi", "Động vật", "mèo xì giận"),
+    ("rooster", "ga_gay", "Động vật", "gà gáy ò ó o"),
+    ("oink", "heo_keu", "Động vật", "heo kêu ụt ịt"),
+    ("neigh", "ngua_hi", "Động vật", "ngựa hí"),
+    ("baa", "cuu_keu", "Động vật", "cừu kêu be be"),
+    ("squeak_small", "chip_chip", "Động vật", "thỏ, sóc kêu chíp chíp"),
+    ("fox", "cao_keu", "Động vật", "cáo kêu ăng ẳng"),
     ("wind", "gio", "Tiếng nền", "gió thổi (lặp được)"),
     ("rain", "mua", "Tiếng nền", "mưa rơi (lặp được)"),
     ("thunder", "sam", "Tiếng nền", "sấm"),
