@@ -6,10 +6,14 @@ Bối cảnh có sẵn (trả về list Part, dựng một lần ở mức modul
     TRUONG_HOC()              trường học gạch đỏ, cột cờ, xe buýt, sân bóng rổ
     CONG_VIEN()               công viên: hồ có lá súng, cầu gỗ, ghế, đồi xanh, cây thông
     LOP_HOC(), THU_VIEN(), PHONG_NGU(), TIEM_BANH()   trong nhà (dùng Lighting("indoor"), ground=None)
+    BIEN()                    bãi biển: dừa, dù, khăn tắm, lâu đài cát, chòi cứu hộ, thuyền, đảo xa (ground="Sand", anh_sang("bien"))
+    RUNG()                    rừng xanh có đường mòn, nấm đỏ, khúc gỗ (ground="LeafyGrass", anh_sang("rung"))
+    PHO_DEM()                 phố đêm: biển neon, dây đèn, vũng nước sau mưa (ground="Grass", anh_sang("dem"))
 Mỗi hàm nhận tham số để đổi chữ, màu. Vị trí nhân vật gợi ý ghi trong docstring từng hàm.
 Đạo cụ lẻ: duong, vach_qua_duong, den_long, cay_thu, cay_thong, bui_cay, nha_ong, cua_hang, toa_nha, thap_dong_ho, oto, xe_buyt,
 hop_thu, ghe_cong_vien, thung_rac, tru_cuu_hoa, hang_rao_trang, doi, ho_nuoc, cau_go, ro_bong_ro, bang_chu, phong, ke_sach,
-ban_hoc, ghe, giuong, tu_do, bang_trang, tranh, tham, chau_cay, dong_ho_tuong, dai_phun_nuoc."""
+ban_hoc, ghe, giuong, tu_do, bang_trang, tranh, tham, chau_cay, dong_ho_tuong, dai_phun_nuoc,
+cay_dua, du_bien, khan_tam, lau_dai_cat, choi_cuu_ho, thuyen, da_bien, cay_rung, nam, khuc_go, duong_mon, bien_neon, day_den, vung_nuoc."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -532,3 +536,239 @@ def TIEM_BANH(ten="TIỆM BÁNH NHÀ LÁ"):
     P += tranh(0, 7.0, -10.9, chu=ten + "\nbánh mì 15k · bánh ngọt 20k", w=12, h=3, bg=(40, 30, 25), fg=(255, 240, 220))
     for x in (-10, 10): P += [Part((x, 8.6, -6), (1.6, 0.8, 1.6), (220, 80, 50), shape="ball", mat="Plastic", light=((255, 220, 170), 16, 1.2))]
     return P
+
+
+# ====================================================================== BIỂN
+CAT = (222, 196, 148); CAT_UOT = (188, 160, 116)
+
+def cay_dua(x, z, s=1.0, nghieng=12.0, huong=0.0, y=0.0, seed=None):
+    """Cây dừa: thân cong nghiêng `nghieng` độ về hướng `huong` (độ, 0 = về +z), tàu lá rủ, chùm trái."""
+    rng = np.random.default_rng(seed if seed is not None else int(abs(x * 11 + z * 5)) % 9973)
+    hd = rot_y(rad(huong)); p = np.array([x, y, z], float); out = []
+    for i in range(7):                                  # 7 khúc thân, càng lên càng cong và nhỏ
+        a = rad(nghieng) * (0.3 + 0.7 * i / 6); L = 1.7 * s
+        Ri = hd @ rot_x(a); d = Ri @ np.array([0, L, 0])
+        r = (0.95 - 0.06 * i) * s
+        out.append(Part(p + d / 2, (r, L * 1.04, r), _sh((134, 100, 66), 1.0 - 0.04 * (i % 2)), Ri, shape="cylinder", mat="Wood"))
+        p = p + d
+    top = p + np.array([0, 0.25 * s, 0])
+    for k in range(3): out.append(Part(top + rot_y(k * 2.1) @ np.array([0.45 * s, -0.55 * s, 0]), (0.62 * s,) * 3, (96, 70, 36), shape="ball", mat="Wood"))
+    for k in range(8):                                  # tàu lá: 4 đoạn rủ dần xuống
+        yaw = k * 45 + rng.uniform(-12, 12); q = top.copy(); pitch = rng.uniform(-18, 2)
+        c = XANH[k % len(XANH)]
+        for j in range(4):
+            L = 1.45 * s; w = (1.25 - 0.22 * j) * s
+            Rj = rot_y(rad(yaw)) @ rot_z(rad(-(pitch + 17 * j)))
+            d = Rj @ np.array([L, 0, 0])
+            out.append(Part(q + d / 2, (L * 1.05, 0.12 * s, w), _sh(c, 1 - 0.05 * j), Rj, mat="Plastic"))
+            q = q + d
+    return out
+
+def du_bien(x, z, mau=(214, 52, 48), mau2=(250, 250, 245), y=0.0, nghieng=8.0):
+    """Dù đi biển cắm cát (tán hai màu)."""
+    R = rot_z(rad(nghieng)); c = np.array([x, y, z], float); Q = lambda l: c + R @ np.array(l, float)
+    return [Part(Q([0, 3.0, 0]), (0.2, 6.0, 0.2), (240, 240, 240), R, shape="cylinder", mat="Metal"),
+            Part(Q([0, 5.7, 0]), (6.4, 0.3, 6.4), mau, R, shape="cylinder", mat="Fabric"),       # tán bậc thang 4 vòng 2 màu
+            Part(Q([0, 6.0, 0]), (4.8, 0.3, 4.8), mau2, R, shape="cylinder", mat="Fabric"),
+            Part(Q([0, 6.3, 0]), (3.2, 0.3, 3.2), mau, R, shape="cylinder", mat="Fabric"),
+            Part(Q([0, 6.6, 0]), (1.6, 0.3, 1.6), mau2, R, shape="cylinder", mat="Fabric"),
+            Part(Q([0, 6.9, 0]), (0.35,) * 3, (240, 240, 240), R, shape="ball")]
+
+def khan_tam(x, z, yaw=0.0, mau=((40, 120, 200), (250, 250, 245)), y=0.0):
+    """Khăn tắm sọc trải trên cát."""
+    R, Q = _Q(x, z, yaw, y)
+    return [Part(Q([0, 0.04, -1.8 + 0.6 * i]), (2.4, 0.06, 0.62), mau[i % 2], R, mat="Fabric", shadow=False) for i in range(7)]
+
+def lau_dai_cat(x, z, s=1.0, y=0.0):
+    """Lâu đài cát nhỏ: đế, 4 tháp góc, tháp giữa có cờ."""
+    c = CAT; out = [Part((x, y + 0.5 * s, z), (3.2 * s, 1.0 * s, 3.2 * s), _sh(c, 0.97), shape="rbox", rad=0.25 * s, mat="Sand")]
+    for dx in (-1.4, 1.4):
+        for dz in (-1.4, 1.4):
+            out += [Part((x + dx * s, y + 1.1 * s, z + dz * s), (0.9 * s, 2.2 * s, 0.9 * s), c, shape="cylinder", mat="Sand"),
+                    Part((x + dx * s, y + 2.45 * s, z + dz * s), (1.1 * s, 0.5 * s, 1.1 * s), _sh(c, 1.04), shape="cylinder", mat="Sand")]
+    out += [Part((x, y + 1.9 * s, z), (1.4 * s, 2.0 * s, 1.4 * s), c, shape="cylinder", mat="Sand"),
+            Part((x, y + 3.4 * s, z), (0.06 * s, 1.4 * s, 0.06 * s), (90, 70, 50), shape="cylinder"),
+            Part((x + 0.35 * s, y + 3.85 * s, z), (0.7 * s, 0.45 * s, 0.03 * s), (220, 40, 40), mat="Fabric")]
+    return out
+
+def choi_cuu_ho(x, z, yaw=0.0, y=0.0):
+    """Chòi cứu hộ gỗ trắng, mái đỏ, có thang và cờ."""
+    R, Q = _Q(x, z, yaw, y); tr = (240, 240, 236); do = (205, 50, 40); out = []
+    for dx in (-1.6, 1.6):
+        for dz in (-1.6, 1.6): out.append(Part(Q([dx, 2.5, dz]), (0.35, 5.0, 0.35), tr, R, mat="WoodPlanks"))
+    out += [Part(Q([0, 5.1, 0]), (4.0, 0.3, 4.0), tr, R, mat="WoodPlanks"),
+            Part(Q([0, 5.9, -1.9]), (4.0, 1.3, 0.2), tr, R, mat="WoodPlanks"),
+            Part(Q([-1.9, 5.9, 0]), (0.2, 1.3, 4.0), tr, R, mat="WoodPlanks"), Part(Q([1.9, 5.9, 0]), (0.2, 1.3, 4.0), tr, R, mat="WoodPlanks"),
+            Part(Q([0, 5.9, 1.95]), (4.0, 1.3, 0.2), do, R, mat="WoodPlanks")]
+    for dx in (-1.8, 1.8):
+        for dz in (-1.8, 1.8): out.append(Part(Q([dx, 7.2, dz]), (0.18, 2.4, 0.18), tr, R))
+    out += [Part(Q([0, 8.5, 0]), (4.8, 0.35, 4.8), do, R, shape="rbox", rad=0.1),
+            Part(Q([0, 9.0, 0]), (3.6, 0.6, 3.6), _sh(do, 0.9), R, shape="rbox", rad=0.1)]
+    for i in range(6): out.append(Part(Q([0, 0.6 + i * 0.8, 3.2 - i * 0.25]), (1.4, 0.15, 0.4), tr, R, mat="WoodPlanks"))
+    out += [Part(Q([1.9, 10.6, 1.9]), (0.08, 3.0, 0.08), (200, 200, 200), R, shape="cylinder", mat="Metal"),
+            Part(Q([2.5, 11.6, 1.9]), (1.2, 0.8, 0.03), (220, 40, 40), R, mat="Fabric")]
+    return out
+
+def thuyen(x, z, yaw=0.0, mau=(230, 230, 225), mau2=(40, 90, 170), y=0.1):
+    """Thuyền nhỏ có buồm."""
+    R, Q = _Q(x, z, yaw, y)
+    return [Part(Q([0, 0.6, 0]), (3.0, 1.2, 8.0), mau2, R, shape="rbox", rad=0.5),
+            Part(Q([0, 1.25, 0]), (3.2, 0.25, 8.2), mau, R, shape="rbox", rad=0.1),
+            Part(Q([0, 4.6, 0.6]), (0.22, 7.0, 0.22), (120, 90, 60), R, shape="cylinder", mat="Wood"),
+            Part(Q([0, 4.6, -1.0]), (0.08, 5.6, 3.0), (250, 248, 240), R, mat="Fabric")]
+
+def da_bien(x, z, s=1.0, y=0.0, seed=None):
+    rng = np.random.default_rng(seed if seed is not None else int(abs(x * 3 + z * 17)) % 7919); out = []
+    for i in range(4):
+        r = rng.uniform(1.2, 2.4) * s; o = rng.normal(0, 1, 2) * 1.2 * s
+        out.append(Part((x + o[0], y + r * 0.3, z + o[1]), (r * 1.3, r * 0.8, r), _sh((128, 120, 112), rng.uniform(0.85, 1.1)), shape="ball", mat="Slate"))
+    return out
+
+def BIEN(thuyen_xa=True, chu_du=((214, 52, 48), (250, 250, 245))):
+    """Bãi biển. Dùng ground="Sand", Lighting("day") hoặc ANH_SANG["bien"]. Biển từ z≈-16 trở ra xa (mép sóng z≈-16).
+    Nhân vật: trên cát quanh (0, 0, -6) (khoảng trống x -6..6, z -12..0). Máy đặt z>0 nhìn về -z để thấy biển phía sau."""
+    P = [Part((0, 0.04, -316), (900, 0.12, 600), (46, 128, 170), mat="Water", shadow=False),          # mặt biển
+         Part((0, 0.03, -13.5), (900, 0.06, 5.5), CAT_UOT, mat="Sand", shadow=False)]                 # cát ướt mép nước
+    rng = np.random.default_rng(4)
+    for i in range(40):                                                                             # bọt sóng
+        x0 = -200 + i * 10 + rng.uniform(-2, 2)
+        P.append(Part((x0, 0.12, -16.2 + rng.uniform(-0.5, 0.5)), (rng.uniform(6, 11), 0.08, rng.uniform(0.6, 1.1)),
+                      (246, 248, 248), shape="rbox", rad=0.03, mat="Snow", shadow=False))
+        P.append(Part((x0 + 4, 0.1, -24 + rng.uniform(-1.5, 1.5)), (rng.uniform(4, 8), 0.06, 0.4), (220, 236, 240), shape="rbox", rad=0.02, shadow=False))
+    P += cay_dua(-8.5, -10, 1.2, nghieng=14, huong=50) + cay_dua(9.5, -12, 1.3, nghieng=12, huong=-60)
+    P += cay_dua(-14, -2, 1.05, nghieng=18, huong=70) + cay_dua(16, -5, 1.15, nghieng=10, huong=-90) + cay_dua(-26, -8, 1.3, nghieng=8, huong=30)
+    P += du_bien(6.8, -1.5, *chu_du) + khan_tam(6.5, 1.0, yaw=8) + khan_tam(-6.5, 3.0, yaw=-12, mau=((240, 180, 40), (230, 70, 90)))
+    P += lau_dai_cat(-4.6, -0.5, 0.7) + choi_cuu_ho(-17, -13, yaw=25) + da_bien(13, -17.5, 1.1) + da_bien(-12, -18, 0.8)
+    P += [Part((3.4, 0.75, 1.5), (1.5,) * 3, (240, 70, 60), shape="ball", mat="Plastic"),                 # bóng bãi biển
+          Part((3.4, 0.75, 1.5), (1.52, 0.5, 1.52), (250, 250, 245), shape="ball", mat="Plastic")]
+    for i, xb in enumerate((-22, -7, 8, 24)): P.append(Part((xb, 0.35, -42), (0.9,) * 3, (230, 60, 40) if i % 2 else (250, 250, 245), shape="ball"))
+    if thuyen_xa: P += thuyen(16, -70, yaw=70) + thuyen(-24, -120, yaw=-40, mau2=(200, 60, 50))
+    P += [Part((-150, -14, -420), (140, 44, 90), (70, 120, 70), shape="ball", mat="Grass", shadow=False),        # đảo xa
+          Part((160, -10, -480), (110, 32, 70), (80, 128, 78), shape="ball", mat="Grass", shadow=False)]
+    return P
+
+
+# ====================================================================== RỪNG
+def cay_rung(x, z, s=1.0, y=0.0, mau=None, seed=None):
+    """Cây rừng to: thân cao có rễ bạnh, tán xanh nhiều cụm ở trên cao."""
+    rng = np.random.default_rng(seed if seed is not None else int(abs(x * 13 + z * 7)) % 10007); pal = mau or XANH
+    th = (86, 62, 44); H = 13 * s
+    out = [Part((x, y + H / 2, z), (1.7 * s, H, 1.7 * s), th, shape="cylinder", mat="Wood")]
+    for k in range(4):                                   # rễ bạnh
+        a = k * math.pi / 2 + rng.uniform(-0.3, 0.3); R = rot_y(a) @ rot_z(rad(32))
+        out.append(Part((x + 0.9 * s * math.cos(a), y + 0.5 * s, z - 0.9 * s * math.sin(a)), (0.6 * s, 1.8 * s, 0.6 * s), _sh(th, 0.92), R, shape="cylinder", mat="Wood"))
+    for sg in (-1, 1):
+        out.append(Part((x + 1.4 * s * sg, y + H * 0.78, z), (0.55 * s, 3.2 * s, 0.55 * s), th, rot_z(rad(-40 * sg)), shape="cylinder", mat="Wood"))
+    base = pal[rng.integers(len(pal))]
+    for i in range(10):
+        r = rng.uniform(3.2, 4.8) * s; o = rng.normal(0, 1, 3) * np.array([2.3, 1.0, 2.3]) * s
+        c = tuple(int(np.clip(v * rng.uniform(0.85, 1.05), 0, 255)) for v in (pal[rng.integers(len(pal))] if rng.random() < 0.4 else base))
+        out.append(Part((x + o[0], y + H + 1.5 * s + o[1], z + o[2]), (r, r * 0.85, r), c, shape="ball", mat="Grass"))
+    return out
+
+def nam(x, z, s=1.0, y=0.0, mau=(210, 40, 36)):
+    """Cây nấm mũ đỏ chấm trắng."""
+    out = [Part((x, y + 0.45 * s, z), (0.45 * s, 0.9 * s, 0.45 * s), (240, 232, 214), shape="cylinder"),
+           Part((x, y + 0.95 * s, z), (1.3 * s, 0.7 * s, 1.3 * s), mau, shape="ball")]
+    for k in range(5):
+        a = k * 1.26; out.append(Part((x + 0.4 * s * math.cos(a), y + 1.15 * s, z + 0.4 * s * math.sin(a)), (0.2 * s, 0.1 * s, 0.2 * s), (250, 250, 245), shape="ball"))
+    return out
+
+def khuc_go(x, z, yaw=0.0, L=6.0, r=0.8, y=0.0):
+    """Khúc gỗ đổ nằm ngang (có rêu)."""
+    R = rot_y(rad(yaw)) @ rot_z(math.pi / 2)
+    return [Part((x, y + r, z), (2 * r, L, 2 * r), (110, 78, 52), R, shape="cylinder", mat="Wood"),
+            Part((x, y + 1.75 * r, z), (L * 0.7, 0.25, 1.1 * r), (84, 130, 60), rot_y(rad(yaw)), shape="rbox", rad=0.1, mat="Grass")]
+
+def duong_mon(diem, rong=4.2, mau=(132, 102, 72), y=0.03):
+    """Đường mòn đất qua các điểm (x, z): chuỗi đĩa đất chồng lên nhau."""
+    out = []
+    for (x0, z0), (x1, z1) in zip(diem[:-1], diem[1:]):
+        n = max(2, int(math.hypot(x1 - x0, z1 - z0) / (rong * 0.45)))
+        for i in range(n):
+            u = i / n; out.append(Part((x0 + (x1 - x0) * u, y, z0 + (z1 - z0) * u), (rong, 0.06, rong), mau, shape="cylinder", mat="Sand", shadow=False))
+    return out
+
+MON_RUNG = [(0, 12), (0, 0), (-2, -10), (2, -22), (-3, -36), (1, -52), (-4, -75), (0, -100)]
+
+def RUNG(nam_do=True, seed=7):
+    """Rừng xanh có đường mòn đất chạy vào sâu. Dùng ground="LeafyGrass", ANH_SANG["rung"] (sương xanh, nắng xuyên tán).
+    Nhân vật: trên đường mòn quanh (0, 0, -6) (khoảng trống bán kính ~6). Máy z>0 nhìn về -z dọc đường mòn."""
+    P = duong_mon(MON_RUNG)
+    rng = np.random.default_rng(seed)
+    def xa_mon(x, z):
+        return min(abs(x - np.interp(-z, [-p[1] for p in MON_RUNG], [p[0] for p in MON_RUNG])), 99)
+    dat = []
+    tries = 0
+    while len(dat) < 46 and tries < 2000:
+        tries += 1
+        x = rng.uniform(-60, 60); z = rng.uniform(-120, 8)
+        if xa_mon(x, z) < 7 or math.hypot(x, z + 6) < 9: continue
+        if any(math.hypot(x - a, z - b) < 7.5 for a, b, _ in dat): continue
+        dat.append((x, z, rng.random()))
+    for x, z, r in dat:
+        if r < 0.55: P += cay_rung(x, z, rng.uniform(0.9, 1.3))
+        elif r < 0.8: P += cay_thong(x, z, rng.uniform(1.6, 2.4), mau=(40, 92, 56))
+        else: P += cay_thu(x, z, rng.uniform(1.0, 1.3), mau=XANH)
+    for i in range(26):                                   # bụi cây, đá rêu, hoa dọc đường
+        z = rng.uniform(-60, 6); x = np.interp(-z, [-p[1] for p in MON_RUNG], [p[0] for p in MON_RUNG]) + rng.choice([-1, 1]) * rng.uniform(4, 9)
+        if math.hypot(x, z + 6) < 6: continue
+        k = i % 3
+        if k == 0: P += bui_cay(x, z, rng.uniform(0.7, 1.1), mau=(60, 120, 58))
+        elif k == 1: P.append(Part((x, 0.4, z), (rng.uniform(1.4, 2.4), 1.1, rng.uniform(1.2, 2.0)), (118, 124, 108), shape="ball", mat="Slate"))
+        else:
+            for j in range(4):
+                P.append(Part((x + rng.uniform(-1, 1), 0.35, z + rng.uniform(-1, 1)), (0.35,) * 3, [(250, 230, 90), (240, 120, 160), (250, 250, 250)][j % 3], shape="ball"))
+    P += khuc_go(-7.5, -12, yaw=20) + khuc_go(8, -26, yaw=-30, L=8, r=1.0)
+    if nam_do: P += nam(-4.8, -4.0, 0.9) + nam(-5.6, -3.2, 0.6) + nam(6.5, -9.5, 1.1) + nam(5.6, -2.0, 0.7, mau=(230, 150, 40))
+    P += doi(-90, -180, 80, 30, mau=(52, 100, 60)) + doi(80, -200, 90, 34, mau=(46, 92, 56))
+    return P
+
+
+# ====================================================================== PHỐ ĐÊM
+def bien_neon(x, y, z, yaw, text, mau=(255, 70, 160), w=6.0, h=1.6):
+    """Biển hiệu neon phát sáng (chữ neon trên nền tối, viền ống neon, có đèn chiếu ra xung quanh)."""
+    R = rot_y(rad(yaw)); c = np.array([x, y, z], float); Q = lambda l: c + R @ np.array(l, float)
+    img = bang_chu(text, int(200 * w), int(200 * h), (18, 14, 26), _sh(mau, 1.15), (), _rgb(mau))
+    out = [Part(Q([0, 0, 0]), (w, h, 0.2), (18, 14, 26), R, decal=img, emissive=0.9)]
+    for dy in (-h / 2 - 0.1, h / 2 + 0.1): out.append(Part(Q([0, dy, 0.12]), (w + 0.3, 0.12, 0.12), mau, R, mat="Neon", shadow=False))
+    for dx in (-w / 2 - 0.1, w / 2 + 0.1): out.append(Part(Q([dx, 0, 0.12]), (0.12, h + 0.3, 0.12), mau, R, mat="Neon", shadow=False))
+    out.append(Part(Q([0, 0, 1.2]), (0.1, 0.1, 0.1), mau, R, mat="Neon", shadow=False, light=(mau, 14, 1.6)))
+    return out
+
+def day_den(x0, x1, z, y=8.5, vong=1.6, n=18, mau=((255, 210, 120), (255, 120, 120), (140, 200, 255), (160, 255, 160))):
+    """Dây đèn bóng nhỏ căng ngang phố từ x0 tới x1 ở độ sâu z (võng xuống ở giữa)."""
+    out = [Part(((x0 + x1) / 2, y - vong * 0.55, z), (abs(x1 - x0), 0.05, 0.05), (30, 30, 30), shadow=False)]
+    for i in range(n + 1):
+        u = i / n; x = x0 + (x1 - x0) * u; yy = y - vong * 4 * u * (1 - u)
+        out.append(Part((x, yy, z), (0.32,) * 3, mau[i % len(mau)], shape="ball", mat="Neon", emissive=2.0, shadow=False))
+    return out
+
+def vung_nuoc(x, z, w=4.0, d=2.5, y=0.21):
+    """Vũng nước sau mưa trên mặt đường (phản chiếu trời)."""
+    return [Part((x, y, z), (w, 0.02, d), (30, 36, 48), shape="cylinder", mat="Water", shadow=False)]
+
+def PHO_DEM(ten_cua_hang=("TIỆM BÁNH", "TẠP HÓA"), mua=True):
+    """Phố chính ban đêm: cửa sổ sáng, đèn lồng bật, biển neon, dây đèn, vũng nước. Dùng Lighting("night") hoặc ANH_SANG["dem"].
+    Nhân vật như PHO: trên đường z≈-14..-18 (y = 0,2). Nên đặt nhân vật gần một đèn (x≈-8 hoặc 13) để mặt sáng."""
+    P = PHO(dem=True, ten_cua_hang=ten_cua_hang)
+    P += bien_neon(-12, 10.2, -26.6, 0, "MỞ CỬA", (255, 70, 160), w=5.0, h=1.3) + bien_neon(23, 10.2, -26.6, 0, "24/7", (70, 220, 255), w=3.4, h=1.3)
+    P += bien_neon(-24, 9.5, 8.6, 180, "KARAOKE", (180, 90, 255), w=5.4, h=1.3)
+    P += day_den(-30, -8, -19.5) + day_den(13, 30, -19.5)
+    if mua:
+        for x, z, w, d in ((-6, -12, 5, 2.6), (4, -16.5, 3.4, 2.0), (16, -11, 6, 2.8), (-20, -15, 4, 2.2), (9, -6.5, 3.0, 1.8)): P += vung_nuoc(x, z, w, d)
+    return P
+
+
+# ====================================================================== ánh sáng gợi ý cho bối cảnh mới
+def anh_sang(ten):
+    """Lighting hợp với bối cảnh: "bien" (nắng biển trong, trời xanh), "rung" (nắng xuyên tán, sương xanh), "dem" (đêm phố)."""
+    from rbx3d import Lighting
+    if ten == "bien":
+        return Lighting("day", sun_dir=(0.35, 0.8, 0.5), hor=(196, 224, 246), zen=(40, 120, 215), haze=0.0025, haze_start=60, sat=1.12, clouds=0.45, exposure=0.88)
+    if ten == "rung":
+        return Lighting("day", sun_dir=(0.42, 0.82, 0.38), sun_k=2.8, sky_amb=(140, 185, 150), sky_k=0.6, gnd_amb=(90, 110, 70),
+                        hor=(178, 210, 186), zen=(70, 130, 170), haze=0.016, haze_start=14, sat=1.05, clouds=0.5)
+    if ten == "dem":
+        return Lighting("night", exposure=1.45)
+    raise ValueError(ten)

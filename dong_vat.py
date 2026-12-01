@@ -124,7 +124,7 @@ def tu_the(loai, dong, t, toc=1.0):
             s = _s(ph); s2 = _s(ph + 0.5)
             p.update(lf=A * s, rb=A * s, rf=A * s2, lb=A * s2, lift=0.03 * abs(_s(ph * 2)), hp=3 * _s(ph * 2), ty=10 * s)
         p["tien"] = toc_do(loai, dong) * t * toc
-    elif dong == "ngoi" and loai in ("bo", "ngua", "cuu", "heo"):      # thú lớn móng guốc: "ngồi" = nằm phục, ngẩng đầu
+    elif dong == "ngoi" and loai in ("bo", "ngua"):      # bò, ngựa ngoài đời không ngồi kiểu chó: "ngồi" = nằm phục gập chân, ngẩng đầu
         p.update(lie=1.0, ty=8 * _s(t * 0.2), hp=-6 * b, squash=1 + 0.01 * b)
     elif dong == "ngoi":
         p.update(sit=1.0, ty=8 * _s(t * 0.2), hp=-4 * b, squash=1 + 0.01 * b)
@@ -215,12 +215,15 @@ def _quadruped(S, p, mau, mau2):
     # tư thế thân: ngồi = ngửa thân quanh mép sau-dưới; nằm = hạ thân xuống đất
     sit_ang = 38 if not S.get("ngoi_san") else 62
     if S.get("ech"): sit_ang = 14
+    ngoi_bet = S["key"] in ("heo", "cuu")                   # heo, cừu ngồi bệt: mông chạm đất, chân trước giữ đúng độ dài
+    if ngoi_bet: sit_ang = math.degrees(math.asin(min(0.9, (ll - 0.05) / (L - lt * 0.75))))
     pitch = p["pitch"] + sit * sit_ang
     piv = np.array([0, by - Hh / 2, -L / 2])
     drop = lie * (ll - 0.1) + p["shiver"] * 0.0
     Rb = rot_z(math.radians(p["body_roll"])) @ rot_x(-math.radians(pitch))
     Ob = piv + Rb @ (np.array([0, by, 0]) - piv) + np.array([0, p["lift"] - drop, 0])
     Ob = Ob + np.array([0, -sit * (0.12 if not S.get("ngoi_san") else 0.05), 0])
+    if ngoi_bet: Ob = Ob + np.array([0, -sit * (ll - 0.24), 0])
     FB = (Rb, Ob)
     # thân
     K.add(FB, (0, 0, 0), (W, Hh, L), mau, shape="rbox", rad=min(W, Hh) * 0.22, mat=mat)
@@ -257,6 +260,15 @@ def _quadruped(S, p, mau, mau2):
             Rl = Rb @ rot_x(math.radians(-(sit_ang + 0) * sit * 0 - sw))
             Rl = rot_x(-math.radians(80 * sit + sw * (1 - sit))) if not S.get("ech") else rot_x(-math.radians(70 * sit))
             Lr = ll * (1 - 0.35 * sit) if not S.get("ech") else ll * 1.6
+        elif lie > 0 and S["key"] in ("bo", "ngua", "cuu", "heo"):   # thú móng guốc nằm: chân trước gập dưới ngực, một chân sau duỗi chếch ra hông
+            if front:
+                Rl = Rb @ rot_x(math.radians(84 * lie + sw * (1 - lie))); Lr = ll * (1 - 0.42 * lie)
+                hip = Ob + Rb @ (hip_b * np.array([1.12, 1, 1]))
+            elif x > 0:
+                Rl = Rb @ rot_y(math.radians(-28 * lie)) @ rot_x(-math.radians(82 * lie + sw * (1 - lie))); Lr = ll * (1 - 0.25 * lie)
+                hip = Ob + Rb @ (hip_b * np.array([1.25, 1, 1]))
+            else:
+                Rl = Rb @ rot_x(-math.radians(84 * lie + sw * (1 - lie))); Lr = ll * (1 - 0.45 * lie)
         elif lie > 0:
             Rl = Rb @ rot_x(-math.radians((80 if front else -80) * lie + sw * (1 - lie))); Lr = ll * (1 - 0.3 * lie)
         else:

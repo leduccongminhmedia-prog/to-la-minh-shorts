@@ -1,54 +1,13 @@
-"""dien.py - diễn xuất tự động: miệng nhép theo giọng, chớp mắt.
+"""dien.py - diễn xuất tự động: chớp mắt.
 
     import dien
-    M = dien.Mieng("voice_final.wav")          # file giọng ĐÃ đặt đúng mốc trên video (ghep_giong.py tạo ra)
-    P += minh(base, expr="smile", talk=M(t_video), blink=dien.chop(t_video))
+    P += minh(base, expr="smile", blink=dien.chop(t_video))
     P += npc(base, look="ban_than", blink=dien.chop(t_video, seed=2))   # mỗi nhân vật một seed
 
 t_video là giây tính từ đầu video (START[k] + t trong cảnh), không phải giây trong cảnh.
-Chưa có giọng: dien.Mieng(None) luôn trả 0 (miệng khép); muốn thử thì dien.gia_lap(t) cho miệng mở giả.
+Không có miệng nhép theo giọng: kênh dùng giọng kể ngôi thứ nhất ở ngoài khung, miệng để theo biểu cảm (expr).
 """
-import subprocess, numpy as np
-
-
-class Mieng:
-    """Độ mở miệng 0..1 theo giọng. Mở nhanh (~35 ms), khép chậm (~90 ms) theo nhịp âm tiết;
-    nghỉ ngắn trong câu (< giu giây) vẫn ở "chế độ nói" (trả 0.02: miệng khép thành khe), nghỉ dài trả 0 (về miệng biểu cảm)."""
-    def __init__(self, wav, nguong=0.08, tre=0.04, giu=0.3, mo_max=0.85):
-        self.env = None; self.hop = 0.01; self.tre = tre
-        if wav is None: return
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", wav, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
-                             capture_output=True, check=True).stdout
-        x = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
-        n = int(16000 * self.hop); m = len(x) // n
-        rms = np.sqrt((x[:m * n].reshape(m, n) ** 2).mean(1) + 1e-12)
-        ref = np.percentile(rms[rms > 1e-3], 95) if (rms > 1e-3).any() else 0.1
-        lin = np.clip(rms / (ref + 1e-9), 0, 1.3)
-        noi = lin > nguong
-        e = np.where(noi, np.clip((lin - nguong) / (1 - nguong), 0, 1) ** 0.8, 0)
-        ka, kr = 1 - np.exp(-self.hop / 0.035), 1 - np.exp(-self.hop / 0.09)
-        out = np.zeros_like(e); a = 0.0
-        for i, v in enumerate(e):
-            a += (v - a) * (ka if v > a else kr); out[i] = a
-        out = np.convolve(out, np.ones(5) / 5, mode="same")
-        slow = np.convolve(out, np.ones(25) / 25, mode="same")           # nền ~0,25 giây
-        out = np.clip(0.45 * out + 1.5 * (out - slow * 0.8), 0, 1) * mo_max   # nhấn nhịp âm tiết: khép rõ giữa các tiếng
-        # giữ "chế độ nói" qua các khoảng nghỉ ngắn trong câu
-        hold = int(giu / self.hop); last = -10 ** 9; mode = np.zeros(len(out), bool)
-        for i in range(len(out)):
-            if noi[i]: last = i
-            mode[i] = i - last <= hold
-        nxt = 10 ** 9; mode2 = np.zeros(len(out), bool)
-        for i in range(len(out) - 1, -1, -1):
-            if noi[i]: nxt = i
-            mode2[i] = nxt - i <= 4          # hé miệng sớm ~0,04 giây trước tiếng
-        self.env = np.where(mode | mode2, np.maximum(out, 0.02), 0.0)
-
-    def __call__(self, t):
-        if self.env is None: return 0.0
-        i = int(round((t - self.tre) / self.hop))
-        if i < 0 or i >= len(self.env): return 0.0
-        return float(self.env[i])
+import re, numpy as np
 
 
 def chop(t, seed=0, chu_ky=(2.2, 4.8), dai=0.14):
@@ -62,7 +21,47 @@ def chop(t, seed=0, chu_ky=(2.2, 4.8), dai=0.14):
     return 1.0 if 0.25 < u < 0.7 else 0.5
 
 
-def gia_lap(t, toc=6.5):
-    """Miệng mở giả (khi chưa có giọng) để xem thử."""
-    v = 0.5 + 0.5 * np.sin(t * toc * 2 * np.pi / 2) * np.sin(t * 2.3)
-    return float(np.clip(v, 0, 1))
+# ------------------------------------------------------------------ biểu cảm đổi theo tình huống
+def mat(t, lich, seed=0):
+    """Biểu cảm theo lịch trong một cảnh / cả video + chớp mắt tự nhiên. lich = [(giây, biểu cảm), ...] theo cùng
+    thang giờ với t. Lúc đổi biểu cảm mắt chớp nửa nhịp (~0,1 giây) cho tự nhiên, không bị "nhảy mặt".
+        P += cd.minh_dong(M0, "dung_tho", t, **dien.mat(T, [(0, "smile"), (1.2, "shocked"), (2.0, "panic")]))
+    """
+    lich = sorted(lich); expr = lich[0][1]; doi = None
+    for g, e in lich:
+        if t >= g: expr = e; doi = g
+    b = chop(t, seed)
+    if doi is not None and doi > lich[0][0] and -0.04 <= t - doi < 0.06: b = max(b, 0.5)
+    return dict(expr=expr, blink=b)
+
+
+# từ khóa trong lời kể -> biểu cảm gợi ý (đọc từ trên xuống, gặp từ đầu tiên thì lấy)
+TU_KHOA_MAT = [
+    (("buồn ngủ", "ngáp"), "yawn"), (("buồn nôn",), "sick"), (("khóc to", "gào khóc", "nức nở"), "bawling"),
+    (("điên tiết", "tức điên", "sôi máu", "phát điên"), "furious"), (("tức", "giận", "cáu", "bực mình"), "angry"),
+    (("bực", "phiền", "khó chịu"), "annoyed"), (("hoảng", "cuống", "chạy mất dép", "loạn"), "panic"),
+    (("kinh hoàng", "khiếp", "rợn"), "terrified"), (("sợ", "run"), "scared"), (("lo lắng", "lo"), "worried"),
+    (("choáng", "chóng mặt", "quay cuồng", "xỉu"), "dizzy"), (("sốc", "đứng hình", "chết lặng"), "shocked"),
+    (("không ngờ", "bất ngờ", "ngạc nhiên", "hóa ra", "bỗng", "đột nhiên"), "surprised"),
+    (("yêu", "mê", "thích quá", "crush"), "love"), (("ngưỡng mộ", "thần tượng", "lấp lánh"), "starstruck"),
+    (("phấn khích", "háo hức", "tuyệt vời"), "excited"), (("ngại", "xấu hổ", "đỏ mặt", "thẹn"), "blush"),
+    (("gượng", "lúng túng", "toang"), "awkward"), (("khóc to", "gào khóc", "nức nở"), "bawling"),
+    (("xúc động", "rưng rưng", "cảm động"), "teary"), (("khóc",), "crying"), (("buồn", "tủi", "cô đơn"), "sad"),
+    (("thất vọng", "chán"), "disappointed"), (("âm mưu", "kế hoạch", "cười gian", "lừa"), "evil"),
+    (("cạn lời", "hết nói", "bó tay"), "deadpan"), (("lườm", "nhìn chằm chằm"), "glare"),
+    (("ngủ",), "sleepy"), (("đói", "thèm"), "hungry"), (("ngon",), "yum"), (("bối rối", "khó hiểu", "sao lại"), "confused"),
+    (("nghi ngờ", "có thật không", "nghi"), "doubt"), (("suy nghĩ", "nghĩ mãi", "tự hỏi"), "thinking"),
+    (("nảy ra", "ý tưởng", "à ra thế", "hiểu rồi"), "idea"), (("thở phào", "may quá", "nhẹ nhõm"), "relieved"),
+    (("tự hào", "giỏi", "chiến thắng", "thắng"), "proud"), (("dỗi", "giận dỗi", "hờn"), "pout"),
+    (("mệt", "ốm", "say", "buồn nôn"), "sick"), (("ghê", "kinh tởm", "eo"), "disgusted"),
+    (("quyết tâm", "nhất định", "phải làm"), "determined"), (("tự đắc", "dễ ợt", "chuyện nhỏ"), "smug"),
+    (("cười", "hài", "vui quá"), "laugh"), (("vui", "hạnh phúc", "sướng"), "happy"),
+]
+
+
+def mat_theo_loi(loi, mac_dinh="smile"):
+    """Gợi ý biểu cảm từ một câu lời kể (để lập lịch mặt cho từng cảnh). Chỉ là gợi ý: vẫn chọn lại theo ý câu."""
+    s = loi.lower().replace("*", "")
+    for tus, e in TU_KHOA_MAT:
+        if any(re.search(r"(?<!\w)" + re.escape(tu) + r"(?!\w)", s) for tu in tus): return e
+    return mac_dinh

@@ -12,7 +12,7 @@ Có sẵn: máy quay theo tên cỡ cảnh (cam.py), động tác theo tên (chu
     python3 ep_mau.py ghep                         # nối hình + hiệu ứng âm thanh + nhạc (+ giọng, phụ đề nếu có)
     python3 kiem_tra.py mau_video.mp4 --khung mau_khung.txt
 
-Giọng: đặt GIONG=voice_final.wav PHU_DE=subs.json (do ghep_giong.py tạo) trước render để miệng nhép đúng, và trước ghep.
+Giọng: đặt GIONG=voice_final.wav PHU_DE=subs.json (do ghep_giong.py tạo) trước ghep. Giọng kể ngôi thứ nhất ở ngoài khung: miệng nhân vật không nhép.
 """
 import os, sys, subprocess, time
 import numpy as np
@@ -28,7 +28,6 @@ import hieu_ung as hu
 FPS = int(os.environ.get("FPS", 30)); SCALE = float(os.environ.get("SCALE", 0.667)); SRES = int(os.environ.get("SRES", 1536))
 TAG = os.environ.get("TAG", "mau"); JOBS = int(os.environ.get("JOBS", os.cpu_count() or 2))
 GIONG = os.environ.get("GIONG"); PHU_DE = os.environ.get("PHU_DE")
-MIENG = dien.Mieng(GIONG)                       # miệng nhép theo giọng; chưa có giọng thì luôn khép
 TUYET = Lighting("snow")
 
 
@@ -69,7 +68,7 @@ def s_di_toi(t, T):             # 1. toàn cảnh: Minh đi tới trong tuyết
 def s_giat_minh(t, T):          # 2. trung cảnh: khựng lại, giật mình vì mèo phi tới
     an = {}
     ten = ("dung_tho", "giat_minh", 0.25)
-    P = NEN + cd.minh_dong(M0, ten, t, yaw=25, expr="surprised" if t > 0.25 else "smile", blink=dien.chop(T), anchors=an) + meo(T)
+    P = NEN + cd.minh_dong(M0, ten, t, yaw=25, anchors=an, **dien.mat(t, [(0, "smile"), (0.25, "shocked")], seed=0)) + meo(T)
     return P, TUYET, dict(dof=0.5), an
 
 def s_cho_nhay(t, T):           # 3. toàn thân máy thấp: chó nhảy mừng, Minh cười rung vai
@@ -79,7 +78,7 @@ def s_cho_nhay(t, T):           # 3. toàn thân máy thấp: chó nhảy mừng
 
 def s_meo_can(t, T):            # 4. cận mèo: ngồi nhìn máy, tim bay lên
     an = {}
-    P = NEN + cd.minh_dong(M0, "dung_tho", T, yaw=40, blink=dien.chop(T), anchors=an) + cho(T, "ve_duoi")
+    P = NEN + cd.minh_dong(M0, "dung_tho", T, yaw=40, anchors=an, **dien.mat(t, [(0, "smile"), (0.55, "love")])) + cho(T, "ve_duoi")
     P += dv.con_vat("meo", MEO, T, yaw=-30, dong="ngoi", look_at=CAM_MEO_POS,
                     them=dict(hr=14 * min(1, max(0, (t - 0.5) / 0.25)), ear=-28 if 0.9 < t < 1.0 else 0))
     return P, TUYET, dict(dof=0.35), an
@@ -91,7 +90,7 @@ def s_truot_nga(t, T):          # 5. toàn thân: trượt chân ngã ngửa, tu
 
 def s_choang(t, T):             # 6. cận trung nhìn từ trên: ngồi bệt choáng, sao bay quanh đầu
     an = {}
-    P = NEN + cd.minh_dong(M0, "ngoi_bet", t, yaw=15, expr="surprised", blink=dien.chop(T), anchors=an, them=dict(head_roll=10 * np.sin(t * 6)))
+    P = NEN + cd.minh_dong(M0, "ngoi_bet", t, yaw=15, expr="dizzy", blink=dien.chop(T), anchors=an, them=dict(head_roll=10 * np.sin(t * 6)))
     P += cho(T, "ve_duoi") + dv.con_vat("meo", MEO, T, yaw=-70, dong="keu" if t > 0.4 else "nhin", look_at=an.get("head", (0, 3, ZM)))
     return P, TUYET, dict(dof=0.6), an
 

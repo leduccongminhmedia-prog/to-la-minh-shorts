@@ -2,6 +2,7 @@
     python3 xem_thu.py nhan_vat      -> bang_nhan_vat.jpg  (mọi nhân vật trong nhanvat.CAST)
     python3 xem_thu.py ban_do        -> bang_ban_do.jpg    (mọi bối cảnh trong bando.py, kèm thời gian dựng mỗi khung)
     python3 xem_thu.py mat           -> bang_bieu_cam_d.jpg (24 biểu cảm kiểu mặt "d" + vài chi tiết thêm)
+    python3 xem_thu.py mat_minh      -> bang_bieu_cam_minh.jpg (46 biểu cảm trên đầu Minh, tên Anh / Việt)
     python3 xem_thu.py dong_tac      -> bang_chuyen_dong.jpg (mọi động tác + tư thế của chuyen_dong.py)
     python3 xem_thu.py dong_vat      -> bang_dong_vat.jpg (15 con vật cạnh Minh + 12 động tác của chó)
     python3 xem_thu.py hieu_ung      -> bang_hieu_ung.jpg (mọi hiệu ứng của hieu_ung.py)
@@ -40,19 +41,34 @@ def ban_do(out="bang_ban_do.jpg", sc=0.3):
         ("THU_VIEN", lambda: B.THU_VIEN() + npc((2, 0, -2), -20, "thay_giao", "thinking"), "indoor", ((6, 7, 12), (0, 5, -6)), None),
         ("PHONG_NGU", lambda: B.PHONG_NGU() + minh((2, 0, -3), yaw=-10, expr="sleepy"), "indoor", ((6, 6.5, 10), (-1, 4, -5)), None),
         ("TIEM_BANH", lambda: B.TIEM_BANH() + npc((0, 0, -8.5), 0, "dau_bep", "happy"), "indoor", ((5, 6.5, 12), (0, 4.5, -6)), None),
+        ("BIEN", lambda: B.BIEN() + minh((0, 0, -6), yaw=15, expr="happy"), B.anh_sang("bien"), ((0.5, 5.8, 13), (0, 4.4, -12)), "Sand"),
+        ("RUNG", lambda: B.RUNG() + minh((0, 0, -6), yaw=15, expr="happy"), B.anh_sang("rung"), ((0.5, 6, 12), (0, 4.5, -14)), "LeafyGrass"),
+        ("PHO_DEM", lambda: B.PHO_DEM() + minh((-8, 0.2, -16), yaw=15, expr="happy"), B.anh_sang("dem"), ((-3, 6, 2), (-7, 4.5, -20)), "Grass"),
     ]
     tiles = []
     for name, build, lt, (cp, ct), g in jobs:
         P = build(); t0 = time.time()
-        im = render(Camera(cp, ct), Lighting(lt), P, ground=g, scale=sc, shadow_res=768, dof=0.2 if g is None else 0.0); dt = time.time() - t0
+        im = render(Camera(cp, ct), Lighting(lt) if isinstance(lt, str) else lt, P, ground=g, scale=sc, shadow_res=768, dof=0.2 if g is None else 0.0); dt = time.time() - t0
         p = Image.fromarray(im).resize((270, 480)); ImageDraw.Draw(p).text((6, 6), f"{name} {len(P)} part {dt:.1f}s", fill=(255, 0, 0)); tiles.append(p)
     grid(tiles, 5, 270, 480, out)
+
+
+def mat_minh(out="bang_bieu_cam_minh.jpg"):
+    """Mọi biểu cảm trên đầu Minh (3D, cận mặt): tên tiếng Anh + tên tiếng Việt."""
+    vi = {v: k for k, v in EXPR_ALIAS.items() if "_" in k or k in ("vui", "so", "lo", "buon", "khoc", "gian", "buc", "ghe", "ngai", "soc", "then", "doi", "met", "ngap", "them", "ngon", "luom", "hoang", "choang")}
+    tiles = []; nen = [Part((0, -0.5, 0), (40, 1, 40), (200, 205, 200), mat="Concrete")]
+    for e in EXPRESSIONS:
+        P = nen + minh((0, 0, 0), yaw=12, expr=e)
+        im = render(Camera((0.9, 4.75, 4.6), (0, 4.55, 0), fov=40, w=720, h=720), Lighting("day"), P, ground="Concrete", scale=0.35, shadow_res=512, grain=0)
+        p = Image.fromarray(im).resize((200, 200)); d = ImageDraw.Draw(p)
+        d.rectangle((0, 178, 200, 200), fill=(0, 0, 0)); d.text((4, 182), f"{e} / {vi.get(e, '')}", fill=(255, 255, 255)); tiles.append(p)
+    grid(tiles, 8, 200, 200, out)
 
 
 def mat(out="bang_bieu_cam_d.jpg"):
     tiles = []; skin = (234, 188, 152)
     extra = ["d+kinh+mi", "d+ria", "d+kinh_den", "d+ma_hong+tan_nhang"]
-    for i, e in enumerate(EXPRESSIONS + ["smile", "smug", "neutral", "happy"]):
+    for i, e in enumerate(EXPRESSIONS[:24] + ["smile", "smug", "neutral", "happy"]):
         st = "d" if i < 24 else extra[i - 24]; f = face(e, st); bg = np.zeros((512, 512, 3), np.uint8); bg[:] = skin
         a = f[..., 3:4] / 255; p = Image.fromarray((bg * (1 - a) + f[..., :3] * a).astype(np.uint8)).resize((160, 160))
         ImageDraw.Draw(p).text((4, 145), f"{e} {st}", fill=(0, 0, 0)); tiles.append(p)
@@ -89,6 +105,11 @@ def dong_vat(out="bang_dong_vat.jpg"):
         P = dv.con_vat("cho", (0, 0, 0), 0.35, yaw=-60, dong=d, them=dict(tien=0.0) if d in ("di", "chay") else None)
         im = render(Camera((2.4, 3.2, 7.5), (0, 1.5, 0), fov=58), Lighting("day"), P, ground="Grass", scale=0.22, shadow_res=768, grain=0)
         tiles.append(_o(im, f"cho {d}"))
+    for l, d in (("heo", "ngoi"), ("cuu", "ngoi"), ("bo", "ngoi"), ("ngua", "ngoi"), ("bo", "ngu"), ("cuu", "ngu"), ("meo", "ngoi"), ("tho", "ngoi"), ("gau", "ngoi")):
+        h = {"bo": 3.0, "ngua": 3.6, "gau": 3.2}.get(l, 2.2)
+        P = dv.con_vat(l, (0, 0, 0), 0.35, yaw=-60, dong=d)
+        im = render(Camera((h * 1.1, h * 1.45, h * 3.4), (0, h * 0.62, 0), fov=58), Lighting("day"), P, ground="Grass", scale=0.22, shadow_res=768, grain=0)
+        tiles.append(_o(im, f"{l} {d}"))
     grid(tiles, 9, 216, 384, out)
 
 
@@ -126,4 +147,4 @@ def co_canh(out="bang_co_canh.jpg"):
 
 if __name__ == "__main__":
     {"nhan_vat": nhan_vat, "ban_do": ban_do, "mat": mat, "dong_tac": dong_tac, "dong_vat": dong_vat, "hieu_ung": hieu_ung,
-     "co_canh": co_canh}[sys.argv[1] if len(sys.argv) > 1 else "ban_do"]()
+     "co_canh": co_canh, "mat_minh": mat_minh}[sys.argv[1] if len(sys.argv) > 1 else "ban_do"]()

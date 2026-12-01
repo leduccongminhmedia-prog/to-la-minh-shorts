@@ -935,6 +935,233 @@ def face_tex(expr="smile", size=512):
         cv2.line(img, (int(s * .42), my), (int(s * .58), my), K, lw, cv2.LINE_AA)
     return img
 
+
+# ------------------------------------------------------------------ mặt kiểu Roblox cổ điển (Minh): đủ mọi biểu cảm
+# Mắt bầu dục đen (giữ đúng dáng mặt "smile" cũ của Minh), lông mày nét mảnh, miệng nét đơn; thêm má hồng, mồ hôi, nước mắt, gân giận...
+_A_EY, _A_EX, _A_MY = .40, (.36, .64), .64
+_A_K = (20, 20, 22, 255); _A_MO = (45, 18, 22, 255); _A_W = (250, 250, 250, 255); _A_TG = (236, 110, 120, 255)
+_A_NUOC = (110, 185, 250, 235); _A_DO = (220, 40, 50, 255); _A_VANG = (255, 206, 40, 255)
+
+# mắt: oval | to | sang (to + 2 đốm sáng) | nhim (^) | nham (‿) | ngang (—) | nua (mí trên sụp) | nheo (khe hẹp) | x (><) | cham (chấm nhỏ)
+#       | xoay (xoắn ốc) | tim | sao | khoc (nhắm chặt ><  có dòng lệ)
+# lông mày: số nghiêng (+ = nhíu giận, − = cụp buồn), None = không vẽ; "le" = một bên nhướn
+# miệng: cuoi (cung cười) | cuoi_to (D mở có lưỡi) | cuoi_nho | rang (cười nhe răng) | gian (cười lệch nhe răng) | nhech (nhếch mép)
+#        | ngang | meu (cung úp) | meu_mo (úp mở, khóc) | o (tròn nhỏ) | O (tròn to) | gao (há to méo) | luon (nét lượn sóng)
+#        | nghien (nghiến răng) | le_luoi (thè lưỡi) | chu (chu môi dỗi) | ngap (há dọc)
+BIEU_CAM_A = {
+    "neutral":      dict(mat="oval", may=None, mieng="ngang"),
+    "smile":        dict(mat="oval", may=None, mieng="cuoi"),
+    "happy":        dict(mat="oval", may=-.2, mieng="cuoi_to"),
+    "laugh":        dict(mat="nhim", may=-.3, mieng="cuoi_to", to=1.25),
+    "smug":         dict(mat="nua", may=.35, mieng="nhech"),
+    "surprised":    dict(mat="to", may=0, may_y=-.05, mieng="o"),
+    "shocked":      dict(mat="cham", may=0, may_y=-.07, mieng="O"),
+    "awe":          dict(mat="sang", may=-.2, may_y=-.04, mieng="o"),
+    "scared":       dict(mat="to", may=-.8, mieng="luon", them=("mo_hoi",)),
+    "nervous":      dict(mat="oval", may=-.6, mieng="rang", them=("mo_hoi",), nhin=(.4, 0)),
+    "worried":      dict(mat="oval", may=-.9, mieng="meu"),
+    "sad":          dict(mat="oval", may=-1, mieng="meu", nhin=(0, .5)),
+    "crying":       dict(mat="nham", may=-1, mieng="meu_mo", them=("le",)),
+    "angry":        dict(mat="oval", may=1, mieng="meu"),
+    "annoyed":      dict(mat="nua", may=.5, mieng="ngang", nhin=(.6, 0)),
+    "disgusted":    dict(mat="nheo", may=.6, mieng="luon", lech=.015),
+    "thinking":     dict(mat="oval", may="le", mieng="nhech_trai", nhin=(.5, -.6)),
+    "idea":         dict(mat="to", may=-.2, may_y=-.05, mieng="cuoi_to", them=("sang_y",)),
+    "doubt":        dict(mat="nua_trai", may="le", mieng="ngang_xeo"),
+    "determined":   dict(mat="oval", may=.8, mieng="ngang", day=1.4),
+    "embarrassed":  dict(mat="oval", may=-.5, mieng="luon", them=("ma_hong",), nhin=(0, .6)),
+    "disappointed": dict(mat="nua", may=-.6, mieng="meu"),
+    "sleepy":       dict(mat="nham", may=None, mieng="o_nho"),
+    "wink":         dict(mat="nhay", may=None, mieng="cuoi_to"),
+    # ---- biểu cảm mới
+    "furious":      dict(mat="oval", may=1.6, mieng="nghien", them=("gan",)),
+    "panic":        dict(mat="cham", may=-1, may_y=-.06, mieng="gao", them=("mo_hoi", "mo_hoi2")),
+    "terrified":    dict(mat="cham", may=-1.2, may_y=-.07, mieng="gao", them=("tai_mat", "mo_hoi")),
+    "dizzy":        dict(mat="xoay", may=None, mieng="luon"),
+    "love":         dict(mat="tim", may=None, mieng="cuoi_to", them=("ma_hong",)),
+    "starstruck":   dict(mat="sao", may=None, mieng="cuoi_to"),
+    "excited":      dict(mat="sang", may=-.3, may_y=-.05, mieng="cuoi_to", to=1.2),
+    "blush":        dict(mat="nhim", may=-.3, mieng="cuoi_nho", them=("ma_hong",)),
+    "awkward":      dict(mat="oval", may=-.4, mieng="rang", them=("mo_hoi",)),
+    "bawling":      dict(mat="khoc", may=-1.2, mieng="gao", them=("le_dai",)),
+    "teary":        dict(mat="sang", may=-1, mieng="luon", them=("le_rung",)),
+    "evil":         dict(mat="nua", may=1.2, mieng="gian"),
+    "deadpan":      dict(mat="ngang", may=None, mieng="ngang"),
+    "glare":        dict(mat="nheo", may=1.1, mieng="ngang", nhin=(.6, 0)),
+    "yawn":         dict(mat="nham", may=-.3, mieng="ngap", them=("le_giot",)),
+    "hungry":       dict(mat="sang", may=-.3, mieng="cuoi_to", them=("nuoc_mieng",), nhin=(0, -.6)),
+    "yum":          dict(mat="nhim", may=None, mieng="le_luoi", them=("ma_hong",)),
+    "confused":     dict(mat="lech", may="le", mieng="luon"),
+    "relieved":     dict(mat="nham", may=-.5, mieng="cuoi", them=("mo_hoi",)),
+    "proud":        dict(mat="nhim", may=-.2, may_y=-.03, mieng="cuoi", to=1.15),
+    "pout":         dict(mat="oval", may=.3, mieng="chu", them=("ma_hong",), nhin=(-.7, 0)),
+    "sick":         dict(mat="nua", may=-.7, mieng="luon", them=("xanh_mat", "mo_hoi")),
+}
+
+
+def face_a(expr="smile", size=512):
+    """Mặt cổ điển của Minh cho mọi biểu cảm trong BIEU_CAM_A (smile giữ đúng như cũ)."""
+    if expr == "smile": return face_tex("smile", size)       # mặt mặc định của Minh: giữ nguyên từng điểm ảnh
+    s = size; img = np.zeros((s, s, 4), np.uint8); lw = int(s * .035); K = _A_K
+    P = lambda x, y: (int(x * s), int(y * s)); R = lambda r: max(1, int(r * s))
+    sp = BIEU_CAM_A.get(expr, BIEU_CAM_A["smile"]); ey = _A_EY; my = _A_MY
+    nx, ny = sp.get("nhin", (0, 0)); dx, dy = nx * .018, ny * .02
+    ov = lambda cx, rx, ry, col=K, y=ey: cv2.ellipse(img, P(cx + dx, y + dy), (R(rx), R(ry)), 0, 0, 360, col, -1, cv2.LINE_AA)
+
+    def tim(cx, cy, r, col):
+        t = np.linspace(0, 2 * np.pi, 60)
+        xs = 16 * np.sin(t) ** 3; ys = -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t))
+        pts = np.stack([cx + xs / 17 * r, cy + ys / 17 * r], -1) * s
+        cv2.fillPoly(img, [pts.astype(np.int32)], col, cv2.LINE_AA); cv2.polylines(img, [pts.astype(np.int32)], True, K, max(2, lw // 2), cv2.LINE_AA)
+
+    def sao(cx, cy, r, col):
+        a = np.arange(10) * np.pi / 5 - np.pi / 2; rr = np.where(np.arange(10) % 2 == 0, r, r * .45)
+        pts = (np.stack([cx + rr * np.cos(a), cy + rr * np.sin(a)], -1) * s).astype(np.int32)
+        cv2.fillPoly(img, [pts], col, cv2.LINE_AA); cv2.polylines(img, [pts], True, K, max(2, lw // 2), cv2.LINE_AA)
+
+    def mat(i, cx, kind):
+        sg = -1 if i == 0 else 1; to = sp.get("to", 1.0)
+        if kind == "nhay": kind = "oval" if i == 0 else "nhim"
+        if kind == "nua_trai": kind = "nua" if i == 0 else "oval"
+        if kind == "lech": kind = "to" if i == 1 else "nheo"
+        if kind == "oval": ov(cx, .045, .072)
+        elif kind in ("to", "sang"):
+            ov(cx, .058, .082)
+            cv2.circle(img, P(cx + dx - .018, ey + dy - .03), R(.017), _A_W, -1, cv2.LINE_AA)
+            if kind == "sang": cv2.circle(img, P(cx + dx + .016, ey + dy + .025), R(.009), _A_W, -1, cv2.LINE_AA)
+        elif kind == "cham":
+            cv2.ellipse(img, P(cx, ey), (R(.075), R(.088)), 0, 0, 360, _A_W, -1, cv2.LINE_AA)
+            cv2.ellipse(img, P(cx, ey), (R(.075), R(.088)), 0, 0, 360, K, max(2, lw // 2), cv2.LINE_AA)
+            cv2.circle(img, P(cx, ey), R(.018), K, -1, cv2.LINE_AA)
+        elif kind == "nhim": cv2.ellipse(img, P(cx, ey + .025), (R(.06 * to), R(.05 * to)), 0, 200, 340, K, lw, cv2.LINE_AA)
+        elif kind == "nham": cv2.ellipse(img, P(cx, ey - .005), (R(.065), R(.04)), 0, 20, 160, K, lw, cv2.LINE_AA)
+        elif kind == "ngang": cv2.line(img, P(cx - .06, ey + .005), P(cx + .06, ey + .005), K, lw, cv2.LINE_AA)
+        elif kind == "nua":
+            ov(cx, .05, .072)
+            img[R(ey - .09):R(ey - .005), R(cx - .08):R(cx + .08)] = 0
+            cv2.line(img, P(cx - .065, ey - .005 + sg * .0), P(cx + .065, ey - .005), K, lw, cv2.LINE_AA)
+        elif kind == "nheo":
+            ov(cx, .055, .026)
+            cv2.line(img, P(cx - .07, ey - .03 - sg * .012), P(cx + .07, ey - .03 + sg * .012), K, max(2, lw // 2 + 2), cv2.LINE_AA)
+        elif kind == "khoc":
+            for a, b in (((cx - .055 * sg, ey - .035), (cx + .045 * sg, ey)), ((cx + .045 * sg, ey), (cx - .055 * sg, ey + .035))):
+                cv2.line(img, P(*a), P(*b), K, lw, cv2.LINE_AA)
+        elif kind == "xoay":
+            t = np.linspace(0, 5 * np.pi, 80); r = .012 + .062 * t / t[-1]
+            pts = (np.stack([cx + r * np.cos(t * sg), ey + r * np.sin(t * sg)], -1) * s).astype(np.int32)
+            cv2.polylines(img, [pts], False, K, max(2, lw // 2 + 1), cv2.LINE_AA)
+        elif kind == "tim": tim(cx, ey, .085, _A_DO)
+        elif kind == "sao": sao(cx, ey, .09, _A_VANG)
+
+    for e in sp.get("them", ()):                          # nhuộm mặt (vẽ trước để mắt, miệng nằm trên)
+        if e in ("tai_mat", "xanh_mat"):
+            col = (90, 110, 200) if e == "tai_mat" else (110, 175, 90)
+            y = np.arange(s)[:, None] / s; a = np.clip((.42 - y) / .2, 0, 1) if e == "tai_mat" else np.clip((y - .44) / .12, 0, 1) * np.clip((.86 - y) / .1, 0, 1)
+            x = np.arange(s)[None, :] / s; a = a * np.clip((.45 - np.abs(x - .5)) / .08, 0, 1) * (110 if e == "tai_mat" else 95)
+            img[..., :3] = col; img[..., 3] = cv2.GaussianBlur(a.astype(np.float32), (0, 0), s * .03).astype(np.uint8)
+    for i, cx in enumerate(_A_EX): mat(i, cx, sp["mat"])
+    # lông mày
+    may = sp.get("may"); yb = ey - .12 + sp.get("may_y", 0.0); lwb = int(lw * sp.get("day", 1.0) * .85)
+    if may == "le":
+        cv2.line(img, P(_A_EX[0] - .06, yb + .02), P(_A_EX[0] + .06, yb + .02), K, lwb, cv2.LINE_AA)
+        cv2.ellipse(img, P(_A_EX[1], yb), (R(.065), R(.03)), 0, 190, 350, K, lwb, cv2.LINE_AA)
+    elif may is not None:
+        d = may * .028
+        for i, cx in enumerate(_A_EX):
+            sg = -1 if i == 0 else 1
+            cv2.line(img, P(cx - .065, yb + d * sg), P(cx + .065, yb - d * sg), K, lwb, cv2.LINE_AA)   # may > 0: đầu trong cụp xuống (giận)
+    # miệng
+    m = sp["mieng"]; lech = sp.get("lech", 0.0)
+    if m == "cuoi": cv2.ellipse(img, P(.5, my - .06), (R(.15), R(.1)), 0, 25, 155, K, lw, cv2.LINE_AA)
+    elif m == "cuoi_nho": cv2.ellipse(img, P(.5, my - .04), (R(.09), R(.06)), 0, 25, 155, K, lw, cv2.LINE_AA)
+    elif m in ("cuoi_to", "le_luoi"):
+        w, h = (.15, .12) if m == "cuoi_to" else (.12, .08)
+        cv2.ellipse(img, P(.5, my - .05), (R(w), R(h)), 0, 0, 180, _A_MO, -1, cv2.LINE_AA)
+        if m == "cuoi_to":
+            cv2.rectangle(img, P(.5 - w * .8, my - .05), P(.5 + w * .8, my - .05 + h * .25), _A_W, -1)
+            cv2.ellipse(img, P(.5, my - .05 + h * .75), (R(w * .5), R(h * .3)), 0, 180, 360, _A_TG, -1, cv2.LINE_AA)
+        else:
+            cv2.ellipse(img, P(.53, my - .05 + h * .9), (R(.05), R(.065)), 0, 0, 360, _A_TG, -1, cv2.LINE_AA)
+            cv2.line(img, P(.53, my - .05 + h * .55), P(.53, my - .05 + h * 1.3), (190, 70, 85, 255), max(1, lw // 3), cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my - .05), (R(w), R(h)), 0, 0, 180, K, max(2, lw // 2), cv2.LINE_AA)
+        cv2.line(img, P(.5 - w, my - .05), P(.5 + w, my - .05), K, max(2, lw // 2), cv2.LINE_AA)
+    elif m in ("rang", "nghien"):
+        w, h = (.13, .035) if m == "rang" else (.12, .045)
+        y0 = my - (.02 if m == "rang" else 0)
+        cv2.rectangle(img, P(.5 - w, y0 - h), P(.5 + w, y0 + h), _A_W, -1)
+        cv2.rectangle(img, P(.5 - w, y0 - h), P(.5 + w, y0 + h), K, max(2, lw // 2), cv2.LINE_AA)
+        cv2.line(img, P(.5 - w, y0), P(.5 + w, y0), K, max(1, lw // 3), cv2.LINE_AA)
+        for k in range(1, 5 if m == "rang" else 6):
+            x = .5 - w + 2 * w * k / (5 if m == "rang" else 6); cv2.line(img, P(x, y0 - h), P(x, y0 + h), K, max(1, lw // 3), cv2.LINE_AA)
+    elif m == "gian":
+        pts = np.array([P(.36, my - .05), P(.5, my + .01), P(.66, my - .07), P(.6, my - .075 + .0)], np.int32)
+        cv2.fillPoly(img, [np.array([P(.36, my - .05), P(.5, my + .02), P(.66, my - .07)], np.int32)], _A_W, cv2.LINE_AA)
+        cv2.polylines(img, [np.array([P(.36, my - .05), P(.5, my + .02), P(.66, my - .07), P(.36, my - .05)], np.int32)], False, K, max(2, lw // 2), cv2.LINE_AA)
+        for x in (.44, .52, .6): cv2.line(img, P(x, my - .05 + (x - .36) * -.07), P(x, my - .01 - abs(x - .5) * .3), K, max(1, lw // 3), cv2.LINE_AA)
+    elif m in ("nhech", "nhech_trai"):
+        sg = 1 if m == "nhech" else -1
+        pts = np.array([P(.5 - .09 * sg, my - .01), P(.5, my + .01), P(.5 + .1 * sg, my - .015), P(.5 + .14 * sg, my - .05)], np.int32)
+        cv2.polylines(img, [pts], False, K, lw, cv2.LINE_AA)
+    elif m == "ngang": cv2.line(img, P(.42, my), P(.58, my), K, lw, cv2.LINE_AA)
+    elif m == "ngang_xeo": cv2.line(img, P(.42, my + .012), P(.58, my - .014), K, lw, cv2.LINE_AA)
+    elif m == "meu": cv2.ellipse(img, P(.5, my + .04), (R(.12), R(.06)), 0, 200, 340, K, lw, cv2.LINE_AA)
+    elif m == "meu_mo":
+        cv2.ellipse(img, P(.5, my + .04), (R(.11), R(.075)), 0, 180, 360, _A_MO, -1, cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my + .04), (R(.11), R(.075)), 0, 180, 360, K, max(2, lw // 2), cv2.LINE_AA)
+        cv2.line(img, P(.39, my + .04), P(.61, my + .04), K, max(2, lw // 2), cv2.LINE_AA)
+    elif m in ("o", "o_nho"):
+        r = .035 if m == "o" else .022
+        cv2.ellipse(img, P(.5, my), (R(r), R(r * 1.25)), 0, 0, 360, _A_MO, -1, cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my), (R(r), R(r * 1.25)), 0, 0, 360, K, max(2, lw // 2), cv2.LINE_AA)
+    elif m == "O":
+        cv2.ellipse(img, P(.5, my + .01), (R(.06), R(.085)), 0, 0, 360, _A_MO, -1, cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my + .06), (R(.035), R(.025)), 0, 180, 360, _A_TG, -1, cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my + .01), (R(.06), R(.085)), 0, 0, 360, K, max(2, lw // 2), cv2.LINE_AA)
+    elif m == "gao":
+        pts = np.array([P(.38, my - .03), P(.62, my - .05), P(.6, my + .09), P(.4, my + .1)], np.int32)
+        cv2.fillPoly(img, [pts], _A_MO, cv2.LINE_AA)
+        cv2.rectangle(img, P(.41, my - .04), P(.6, my - .02), _A_W, -1)
+        cv2.ellipse(img, P(.5, my + .085), (R(.06), R(.025)), 0, 180, 360, _A_TG, -1, cv2.LINE_AA)
+        cv2.polylines(img, [pts], True, K, max(2, lw // 2), cv2.LINE_AA)
+    elif m == "luon":
+        xs = np.linspace(.4, .6, 9)
+        pts = np.array([P(x, my + lech * (x - .5) * 6 + .013 * (1 if k % 2 else -1)) for k, x in enumerate(xs)], np.int32)
+        cv2.polylines(img, [pts], False, K, max(2, lw - 2), cv2.LINE_AA)
+    elif m == "chu":
+        cv2.ellipse(img, P(.53, my), (R(.03), R(.022)), 0, 90, 270, K, lw - 2, cv2.LINE_AA)
+        cv2.ellipse(img, P(.53, my + .044), (R(.03), R(.022)), 0, 90, 270, K, lw - 2, cv2.LINE_AA)
+    elif m == "ngap":
+        cv2.ellipse(img, P(.5, my + .02), (R(.055), R(.1)), 0, 0, 360, _A_MO, -1, cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my + .08), (R(.035), R(.03)), 0, 180, 360, _A_TG, -1, cv2.LINE_AA)
+        cv2.ellipse(img, P(.5, my + .02), (R(.055), R(.1)), 0, 0, 360, K, max(2, lw // 2), cv2.LINE_AA)
+    # chi tiết thêm
+    def giot(x, y, r, col=_A_NUOC):
+        pts = np.array([P(x, y - r * 1.9), P(x - r, y), P(x, y + r), P(x + r, y)], np.int32)
+        cv2.fillPoly(img, [pts], col, cv2.LINE_AA); cv2.circle(img, P(x, y), R(r), col, -1, cv2.LINE_AA)
+    for e in sp.get("them", ()):
+        if e == "ma_hong": _face_extra(img, "ma_hong")
+        elif e == "mo_hoi": giot(.81, .37, .03)
+        elif e == "mo_hoi2": giot(.19, .37, .025)
+        elif e == "le":
+            for cx in _A_EX: giot(cx, .52, .02)
+        elif e == "le_giot": giot(_A_EX[1] + .03, .47, .017)
+        elif e == "le_rung":
+            for cx in _A_EX: cv2.ellipse(img, P(cx, ey + .065), (R(.05), R(.018)), 0, 0, 360, _A_NUOC, -1, cv2.LINE_AA)
+        elif e == "le_dai":
+            for cx in _A_EX:
+                pts = np.array([P(cx - .025, ey + .035), P(cx + .025, ey + .035), P(cx + .035, .86), P(cx - .035, .86)], np.int32)
+                cv2.fillPoly(img, [pts], _A_NUOC, cv2.LINE_AA)
+        elif e == "nuoc_mieng": giot(.61, my + .06, .02)
+        elif e == "gan":                                   # gân giận đỏ góc trán
+            for a in (45, 135, 225, 315):
+                u = np.array([np.cos(np.radians(a)), np.sin(np.radians(a))]); c = np.array([.82, .32]) + .045 * u
+                cv2.ellipse(img, P(*c), (R(.032), R(.032)), 0, a + 180 - 55, a + 180 + 55, _A_DO, max(3, lw // 2), cv2.LINE_AA)
+        elif e == "sang_y":                                # tia sáng cạnh đầu
+            for a in (-75, -40, -5):
+                c = np.array([.8, .33]); u = np.array([np.cos(np.radians(a)), np.sin(np.radians(a))])
+                cv2.line(img, P(*(c + u * .04)), P(*(c + u * .12)), (235, 170, 20, 255), max(3, lw // 2), cv2.LINE_AA)
+    return img
+
 _FACES = {}
 LAST_Z = None
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -943,14 +1170,26 @@ FACE_DIRS = [os.path.join(_HERE, "assets", "faces"), os.path.join(os.getcwd(), "
 # 23 biểu cảm tách từ bảng biểu cảm (+ wink), mỗi cái 3 kiểu mắt: a = mắt đen to bóng, b = mắt chấm, c = mắt anime
 EXPRESSIONS = ["neutral", "smile", "happy", "laugh", "smug", "surprised", "shocked", "awe", "scared", "nervous",
                "worried", "sad", "crying", "angry", "annoyed", "disgusted", "thinking", "idea", "doubt", "determined",
-               "embarrassed", "disappointed", "sleepy", "wink"]
+               "embarrassed", "disappointed", "sleepy", "wink",
+               "furious", "panic", "terrified", "dizzy", "love", "starstruck", "excited", "blush", "awkward", "bawling", "teary",
+               "evil", "deadpan", "glare", "yawn", "hungry", "yum", "confused", "relieved", "proud", "pout", "sick"]
 EXPR_ALIAS = {"grin": "laugh", "wow": "surprised", "closed": "sleepy", "sleep": "sleepy", "flat": "neutral",
               "cry": "crying", "binh_thuong": "neutral", "cuoi_mim": "smile", "vui": "happy", "cuoi_lon": "laugh",
               "tu_dac": "smug", "ngac_nhien": "surprised", "soc": "shocked", "tram_tro": "awe", "so": "scared",
               "lo_lang": "nervous", "lo": "worried", "buon": "sad", "khoc": "crying", "gian": "angry", "buc": "annoyed",
               "ghe": "disgusted", "suy_nghi": "thinking", "nay_ra_y": "idea", "nghi_ngo": "doubt",
               "quyet_tam": "determined", "ngai": "embarrassed", "that_vong": "disappointed", "buon_ngu": "sleepy",
-              "nhay_mat": "wink"}
+              "nhay_mat": "wink",
+              "dien_tiet": "furious", "hoang": "panic", "kinh_hai": "terrified", "choang": "dizzy", "me_tit": "love",
+              "mat_sao": "starstruck", "phan_khich": "excited", "then": "blush", "cuoi_guong": "awkward", "khoc_to": "bawling",
+              "rung_rung": "teary", "cuoi_gian": "evil", "can_loi": "deadpan", "luom": "glare", "ngap": "yawn", "them": "hungry",
+              "ngon": "yum", "boi_roi": "confused", "tho_phao": "relieved", "tu_hao": "proud", "doi": "pout", "met": "sick"}
+
+
+_D_GAN = {"furious": "angry", "panic": "scared", "terrified": "scared", "dizzy": "nervous", "love": "happy", "starstruck": "awe",
+          "excited": "happy", "blush": "embarrassed", "awkward": "nervous", "bawling": "crying", "teary": "sad", "evil": "smug",
+          "deadpan": "annoyed", "glare": "angry", "yawn": "sleepy", "hungry": "happy", "yum": "laugh", "confused": "doubt",
+          "relieved": "smile", "proud": "smug", "pout": "annoyed", "sick": "disappointed"}
 
 
 def face(expr="smile", style="a", talk=0.0, blink=0.0, look=(0.0, 0.0)):
@@ -964,16 +1203,15 @@ def face(expr="smile", style="a", talk=0.0, blink=0.0, look=(0.0, 0.0)):
     if key not in _FACES:
         base, *extras = style.split("+")
         img = None
-        if base == "d":
-            img = face_d(expr, gaze=look)
+        if base == "d":                                     # mặt hoạt hình: biểu cảm mới mượn biểu cảm gần nhất
+            img = face_d(_D_GAN.get(expr, expr), gaze=look)
         else:
             for d in FACE_DIRS:
                 f = os.path.join(d, f"{expr}_{base}.png")
                 if os.path.exists(f):
                     img = cv2.cvtColor(cv2.imread(f, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA); break
         if img is None:
-            img = face_tex({"happy": "grin", "laugh": "grin", "surprised": "wow", "shocked": "wow",
-                            "sleepy": "closed", "neutral": "flat", "crying": "cry"}.get(expr, expr))
+            img = face_a(expr)                              # mặt cổ điển, đủ mọi biểu cảm trong BIEU_CAM_A
         if base != "d" and look != (0.0, 0.0):
             img = _shift_eyes(img, (.36, .64), .40, look[0] * .04 * _EYE_SIGN, look[1] * .03)
         if talk > 0 or blink > 0:
@@ -1257,7 +1495,7 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
     arm>0 raise forward/up; arm_side>0 raise sideways; hand: open | fist | point (only with limbs="soft").
     limbs: "block" = classic square Roblox arms/legs (hand = skin end of the arm, no fingers, no stripes at the feet)
            | "soft" = rounded limbs with separate hands, cuffs and sneakers.
-    talk: miệng mở 0..1 (nhép theo giọng, xem dien.py); blink: chớp mắt 0 / 0.5 / 1.
+    talk: miệng mở 0..1 (mặc định 0; kênh dùng giọng kể ngôi thứ nhất nên không nhép miệng); blink: chớp mắt 0 / 0.5 / 1.
     sleeve_color: màu tay áo khác thân (áo bóng chày). torso_decal / arm_decal / leg_decal: ảnh RGBA vẽ lên mặt trước
     thân áo / tay áo / ống quần (nhanvat.py tạo sẵn). pants_len: "long" | "shorts" (quần đùi, lộ chân).
 

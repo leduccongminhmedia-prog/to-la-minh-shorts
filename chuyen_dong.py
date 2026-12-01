@@ -480,7 +480,12 @@ GOI_Y_MAT = {"nga_sap": "shocked", "nga_ngua": "shocked", "truot_chan": "scared"
              "gian_dam_chan": "angry", "ngai": "embarrassed", "up_mat": "annoyed", "gai_dau": "embarrassed", "suy_nghi": "thinking",
              "chay_tron": "scared", "ngu_gat": "sleepy", "vay_tay": "happy", "vay_hai_tay": "happy", "chong_nanh": "smug",
              "khoanh_tay": "smug", "nhun_vai": "doubt", "ron_ren": "nervous", "lac_dau": "annoyed", "dap_bua": "determined",
-             "day": "determined", "keo": "determined", "be_qua_dau": "determined", "dang_tay": "happy", "vo_tay": "happy"}
+             "day": "determined", "keo": "determined", "be_qua_dau": "determined", "dang_tay": "happy", "vo_tay": "happy",
+             # thêm theo bộ biểu cảm mới
+             "nhay_toi": "excited", "chi_tay": "surprised", "chi_len": "idea", "cui_chao": "blush", "gio_tay_hoi": "confused",
+             "nem": "determined", "be_do": "determined", "goi_dien": "smile", "xem_dien_thoai": "thinking", "an": "yum",
+             "gat_dau": "smile", "lan": "dizzy"}
+GOI_Y_MAT.update({"chay_tron": "panic", "run_so": "terrified", "khoc": "bawling", "gian_dam_chan": "furious", "nga_sap": "dizzy"})
 
 # Tư thế tĩnh
 POSE = {
@@ -532,8 +537,8 @@ def nguoi_dong(base, ten, t, yaw=0.0, toc=1.0, manh=1.0, them=None, **kw):
     pose = chuyen(ten[0], ten[1], t, ten[2], toc=toc, manh=manh) if isinstance(ten, tuple) else dong(ten, t, toc, manh)
     if them: pose.update(them)
     b, pose = _ap(base, yaw, pose)
-    nm = ten[1] if isinstance(ten, tuple) else ten
-    if "expr" not in kw and nm in GOI_Y_MAT: kw["expr"] = GOI_Y_MAT[nm]
+    nm = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten   # đang chuyển: mặt theo động tác đang làm
+    if "expr" not in kw and nm in GOI_Y_MAT: kw["expr"] = GOI_Y_MAT[nm]          # không ghi expr -> mặt tự theo động tác
     for k, v in kw.items():
         if k in pose and isinstance(v, (int, float)) and isinstance(pose[k], (int, float)) and k not in ("scale", "seed"):
             pose[k] = pose[k] + v; continue
@@ -542,7 +547,7 @@ def nguoi_dong(base, ten, t, yaw=0.0, toc=1.0, manh=1.0, them=None, **kw):
 
 
 def minh_dong(base, ten, t, yaw=0.0, toc=1.0, manh=1.0, them=None, **kw):
-    """Minh đang làm động tác `ten` (hoặc (ten1, ten2, luc) để chuyển). Ví dụ: minh_dong(B, "vay_tay", t, yaw=15, talk=m(t))."""
+    """Minh đang làm động tác `ten` (hoặc (ten1, ten2, luc) để chuyển). Ví dụ: minh_dong(B, "vay_tay", t, yaw=15, blink=dien.chop(t))."""
     from rbx3d import MINH
     cfg = dict(MINH); cfg.update(kw)
     return nguoi_dong(base, ten, t, yaw, toc, manh, them, **cfg)

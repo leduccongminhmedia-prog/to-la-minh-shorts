@@ -1,6 +1,6 @@
 ---
 name: "nguoi-hop-story-shorts"
-description: "Làm video Shorts dọc kể chuyện người hộp kiểu Roblox cho kênh Tớ Là Minh bằng Python: ~50 động tác, 15 con vật, máy quay theo cỡ cảnh, tuyết/mưa/nổ, miệng nhép, nhạc Numbers, không đoạn kết."
+description: "Làm video Shorts dọc kể chuyện người hộp kiểu Roblox cho kênh Tớ Là Minh bằng Python: ~50 động tác, 15 con vật, máy quay theo cỡ cảnh, tuyết/mưa/nổ, giọng kể ngôi thứ nhất (miệng không nhép), nhạc Numbers, không đoạn kết."
 ---
 
 # Người hộp 3D Story Shorts
@@ -22,7 +22,7 @@ Làm việc **ngay trong thư mục `tlm`**. Sửa code thì gửi file (hoặc 
 | `dong_vat.py` | **15 con vật**, mỗi con 12 động tác (mục B4) |
 | `hieu_ung.py` | Tuyết, mưa, lá rơi, nắng lóa, khói bụi, nổ, lấp lánh, ?/!/tim/zzz, mồ hôi, nước mắt, vạch tốc độ; cảnh tuyết 3D (mục B5) |
 | `rbx3d.py` | Bộ dựng 3D: hình khối, vật liệu, ánh sáng, `minh()`, `character()` (có tư thế), mặt, `zoom_blur()` |
-| `dien.py` | Miệng nhép theo giọng `Mieng()`, chớp mắt `chop()` |
+| `dien.py` | Chớp mắt `chop()` |
 | `ghep_giong.py` / `hoan_thien.py` / `kiem_tra.py` | Ghép giọng + phụ đề (C) / video cuối (D) / kiểm tra tự động (F) |
 | `nhanvat.py`, `bando.py` | 19 nhân vật phụ `CAST` (B6), bối cảnh + ~50 đạo cụ (B7) |
 | `sfx.py` | ~125 hiệu ứng tổng hợp + 127 âm thật, `sfx.mix()` (B8) |
@@ -39,7 +39,7 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 | `assets/bang_dong_vat.jpg` | 15 con vật cạnh Minh (đúng tỉ lệ) + 12 động tác của chó |
 | `assets/bang_hieu_ung.jpg` | Mọi hiệu ứng của `hieu_ung.py` trên cùng một cảnh |
 | `assets/bang_co_canh.jpg` | 6 cỡ cảnh của `cam.py` (+ máy cao / thấp), có vạch mắt 40% và vùng phụ đề |
-| `assets/bang_nhan_vat.jpg`, `bang_ban_do.jpg`, `bang_bieu_cam_d.jpg` | Nhân vật phụ, bối cảnh, biểu cảm |
+| `assets/bang_nhan_vat.jpg`, `bang_ban_do.jpg`, `bang_bieu_cam_minh.jpg`, `bang_bieu_cam_d.jpg` | Nhân vật phụ, bối cảnh, 46 biểu cảm của Minh (tên Anh / Việt), biểu cảm mặt tròn |
 
 ## BẮT BUỘC (kiểm tra trước khi giao)
 
@@ -50,7 +50,7 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 5. **Phụ đề**: 1 dòng, ≤4 chữ, từ khóa **đỏ mận (206, 32, 82)**, y ≈ 1240, **không dấu câu**. Không dùng chữ vàng.
 6. **Đồ họa chân thật, không chói**: `REAL=1` (mặc định). Không tăng độ rực, không bloom mạnh. Tuyết: `Lighting("snow")` + `ground="Snow"`.
 7. **Nhân vật chính luôn là `minh()`** (hoặc `cd.minh_dong()`), trang phục cố định: hoodie đen, quần đen túi hộp, giày trắng, tóc đen nhọn rối, vương miện vàng, tay chân khối vuông, miếng vá chữ "M". Không đổi trang phục, không logo Roblox.
-8. **Nhân vật sống**: mỗi cảnh có động tác (không đứng đơ: tối thiểu `dung_tho`); Minh nói vào máy thì `talk=MIENG(T)`; mọi nhân vật `blink=dien.chop(T, seed=…)`; biểu cảm đổi đúng chữ quan trọng.
+8. **Nhân vật sống**: mỗi cảnh có động tác (không đứng đơ: tối thiểu `dung_tho`); **không nhép miệng theo lời**: giọng là Minh kể chuyện ngôi thứ nhất ở ngoài khung, nên không truyền `talk`, miệng để theo biểu cảm (`expr`); mọi nhân vật `blink=dien.chop(T, seed=…)`; **biểu cảm đổi theo tình huống** (mục B2a): mỗi nhịp truyện, mỗi câu chốt, mỗi phản ứng với sự việc đều đổi mặt, không để Minh cười mỉm cả tập.
 9. **Hiệu ứng âm thanh** có trong mọi video (B8); con vật xuất hiện thì có tiếng kêu (`dv.TIENG`).
 
 ## Nguyên tắc
@@ -113,13 +113,43 @@ cam, blur = canh.voi_mo(t)          # Camera + độ nhòe giật zoom;  C.hai_n
 
 - Cũ: `armL/armR` (giơ trước), `armL_side/armR_side`, `legswing`, `head_yaw/head_tilt`, `scale`, `talk`, `blink`, `expr`.
 - **Mới** (độ): `elbowL/R` gập khuỷu; `armL/R_twist` (90 = khuỷu gập vào trong: chống nạnh, khoanh tay); `legL/R` đá chân trước/sau, `kneeL/R` gập gối, `legL/R_side`; `lean` cúi, `side` nghiêng, `twist` vặn thân; `pitch/roll` đổ cả người (nằm, ngã); `lift`, `squash` (0,8 bẹp, 1,15 vươn); `breath`; `head_roll`; **`look_at=(x, y, z)`** tự quay đầu + liếc mắt; `eyes=(x, y)`; **`holdL/holdR=cd.do_vat("bua")`**; **`grounded=True`** tự chạm đất; **`anchors={}`** nhận lại tọa độ `head`, `handL`, `handR`, `hip`, `chest` (để đặt hiệu ứng, máy quay).
-- Biểu cảm: `neutral smile happy laugh smug wink surprised shocked awe scared nervous worried sad crying disappointed angry annoyed disgusted thinking idea doubt determined embarrassed sleepy` (tên Việt cũng được: `ngac_nhien`, `khoc`…). Kiểu mặt `a` (Minh), `d` mắt tròn; thêm `+kinh`, `+mi`, `+ria`, `+rau`, `+ma_hong`…
+- Biểu cảm (46, xem `assets/bang_bieu_cam_minh.jpg`, tên Việt dùng được ngay): `neutral smile happy laugh smug wink surprised shocked awe scared nervous worried sad crying disappointed angry annoyed disgusted thinking idea doubt determined embarrassed sleepy` và 22 cái mới: `furious` (dien_tiet, có gân giận), `panic` (hoang), `terrified` (kinh_hai, trán tái), `dizzy` (choang, mắt xoáy), `love` (me_tit, mắt tim), `starstruck` (mat_sao), `excited` (phan_khich), `blush` (then), `awkward` (cuoi_guong), `bawling` (khoc_to), `teary` (rung_rung), `evil` (cuoi_gian), `deadpan` (can_loi), `glare` (luom), `yawn` (ngap), `hungry` (them, chảy nước miếng), `yum` (ngon, thè lưỡi), `confused` (boi_roi), `relieved` (tho_phao), `proud` (tu_hao), `pout` (doi), `sick` (met, mặt xanh). Kiểu mặt `a` (Minh, vẽ đủ cả 46), `d` mắt tròn (biểu cảm mới mượn cái gần nhất); thêm `+kinh`, `+mi`, `+ria`, `+rau`, `+ma_hong`…
+
+## B2a. Biểu cảm theo tình huống
+
+Giọng kể ở ngoài khung, nên mặt Minh là thứ duy nhất cho người xem thấy cảm xúc: mặt phải phản ứng với chuyện đang xảy ra. Quy tắc:
+- Mỗi cảnh chọn biểu cảm theo **chuyện xảy ra với Minh trong cảnh đó**, không theo cảnh trước. Cảnh dài hơn ~1,2 giây hoặc có biến cố giữa cảnh thì **đổi mặt ngay trong cảnh** đúng lúc sự việc xảy ra (giật mình, bị ngã, thấy con vật...).
+- Đổi bằng `dien.mat()` (tự chớp mắt nửa nhịp lúc đổi để không "nhảy mặt"):
+```python
+P += cd.minh_dong(M0, "dung_tho", t, anchors=an, **dien.mat(t, [(0, "smile"), (0.6, "shocked"), (1.1, "panic")]))
+```
+- Không ghi `expr` thì mặt tự theo động tác (`cd.GOI_Y_MAT`: `chay_tron` → panic, `run_so` → terrified, `khoc` → bawling, `an` → yum, `nga_sap` → dizzy...). Ghi `expr` khi tình huống cần khác.
+- `dien.mat_theo_loi("Nhưng không ngờ...")` gợi ý biểu cảm từ lời kể (ví dụ: không ngờ → surprised, tức điên → furious, thở phào → relieved, buồn ngủ → yawn). Chỉ là gợi ý để lập lịch; vẫn đọc ý câu mà chọn.
+- Cùng một cảm xúc thì tăng dần theo truyện: smile → happy → laugh; surprised → shocked → panic; annoyed → angry → furious; sad → crying → bawling.
+- Nhân vật phụ và con vật cũng phản ứng (npc `expr`, con vật `dong="so"`/`"keu"`, dấu `!` `?` tim trên đầu bằng `hieu_ung`).
+
+| Tình huống trong truyện | Biểu cảm gợi ý |
+|---|---|
+| Mở đầu, giới thiệu luật lạ | `smug`, `smile`, `thinking` |
+| Phát hiện điều lạ, "hóa ra" | `surprised` → `shocked`, `idea` khi hiểu ra |
+| Bị dọa, nguy hiểm, bỏ chạy | `scared`, `panic`, `terrified` |
+| Ngã, va, bị đập | `shocked` lúc va, `dizzy` sau khi ngã |
+| Bị trêu, bị cản | `annoyed`, `glare`, `angry`, `furious` (câu chốt) |
+| Thua, mất đồ, bị từ chối | `disappointed`, `sad`, `teary`, `bawling` (gây cười) |
+| Lỡ làm hỏng, bị bắt quả tang | `awkward`, `embarrassed`, `blush` |
+| Thấy đồ ăn, món ngon | `hungry`, `yum` |
+| Thấy con vật dễ thương, người mình thích | `love`, `blush` |
+| Thấy người giỏi, điều kỳ diệu | `starstruck`, `awe` |
+| Âm mưu, cú lật sắp tới | `evil`, `smug` |
+| Câu chốt cạn lời, chuyện vô lý | `deadpan`, `confused`, `doubt` |
+| Xong việc, thoát nạn | `relieved`, `proud`, `happy` |
+| Mệt, đêm khuya | `yawn`, `sleepy`, `sick` |
 
 ## B3. Động tác: `chuyen_dong.py`
 
 ```python
 import chuyen_dong as cd
-P += cd.minh_dong(M0, "vay_tay", t, yaw=15, talk=MIENG(T), blink=dien.chop(T), anchors=an)
+P += cd.minh_dong(M0, "vay_tay", t, yaw=15, blink=dien.chop(T), anchors=an)
 P += cd.minh_dong(M0, ("dung", "nga_ngua", 0.2), t)          # đổi động tác ở giây 0.2, trộn mượt
 P += cd.npc_dong(B, "chay", t, yaw=-90, look="co_giao")        # nhân vật phụ (CAST)
 P += cd.minh_dong(M0, "dung_tho", t, them=cd.tay_toi((0.1, 4.05, 0.75)))   # đặt tay vào điểm (chống cằm…)
@@ -140,7 +170,7 @@ import dong_vat as dv
 P += dv.con_vat("meo", (2.6, 0, -15), T, yaw=-55, dong="ngoi", look_at=cam_pos, anchors=a)
 ```
 - **Loài**: `meo`, `cho`, `ga`, `heo`, `tho`, `chuot`, `chim`, `vit`, `bo`, `ngua`, `cuu`, `cao`, `gau`, `ech`, `soc`. `mau=`/`mau2=` đổi màu lông, `co=` cỡ.
-- **Động tác**: `tho` (đứng thở), `di`, `chay` (tự tiến theo `yaw`, `dv.toc_do()`), `ngoi` (bò/ngựa/cừu/heo: nằm phục), `ngu` (nhắm mắt), `nhay`, `keu` (mở miệng), `ve_duoi`, `giat_tai`, `nhin` (+ `look_at`), `an`, `so`. `them=dict(hy=, hp=, hr=, mouth=, blink=, ear=)` chỉnh tay.
+- **Động tác**: `tho` (đứng thở), `di`, `chay` (tự tiến theo `yaw`, `dv.toc_do()`), `ngoi` (heo, cừu ngồi bệt mông chạm đất; bò, ngựa nằm phục gập chân, ngẩng đầu), `ngu` (nhắm mắt; thú móng guốc nằm gập chân, một chân sau duỗi ra hông), `nhay`, `keu` (mở miệng), `ve_duoi`, `giat_tai`, `nhin` (+ `look_at`), `an`, `so`. `them=dict(hy=, hp=, hr=, mouth=, blink=, ear=)` chỉnh tay.
 - Chạy tới một chỗ: đặt `base` lùi lại `toc_do × thời gian chạy` theo hướng ngược `yaw`, hết giờ thì đổi sang `ngoi`/`tho` tại đích (xem `meo()` trong `ep_mau.py`).
 - Tiếng kêu: `dv.TIENG[loai]` → tên trong `sfx.py` (`meo`, `cho_sua`, `ga_gay`, `heo_keu`, `chip_chip`, `chuot_keu`, `chim_hot`, `vit_keu`, `bo_rong`, `ngua_hi`, `cuu_keu`, `cao_keu`, `gau_gu`, `ech_keu`).
 
@@ -169,7 +199,19 @@ P += cd.npc_dong(B, "vo_tay", t, look="co_giao")                                
 
 ## B7. Bối cảnh `bando.py`
 
-`PHO(dem=)` (đường z ≈ −14…−18, vỉa hè y = 0,6), `QUANG_TRUONG`, `TRUONG_HOC`, `CONG_VIEN()`, `LOP_HOC`, `THU_VIEN()`, `PHONG_NGU`, `TIEM_BANH`; cảnh tuyết: tự ghép từ `hieu_ung` (xem `_canh_tuyet()` trong `ep_mau.py`). Đạo cụ: `duong`, `den_long`, `cay_thu`, `cay_thong`, `nha_ong`, `cua_hang`, `toa_nha`, `oto`, `xe_buyt`, `ghe_cong_vien`, `ho_nuoc`, `ban_hoc`, `giuong`… (danh sách đủ trong `bando.py`). Trong nhà: `Lighting("indoor")`, `ground=None`.
+`PHO(dem=)` (đường z ≈ −14…−18, vỉa hè y = 0,6), `QUANG_TRUONG`, `TRUONG_HOC`, `CONG_VIEN()`, `LOP_HOC`, `THU_VIEN()`, `PHONG_NGU`, `TIEM_BANH`; cảnh tuyết: tự ghép từ `hieu_ung` (xem `_canh_tuyet()` trong `ep_mau.py`).
+
+Ba bối cảnh mới, mỗi cái đi kèm ánh sáng và mặt đất riêng (nhân vật đứng quanh khoảng trống ghi trong docstring, máy z > 0 nhìn về −z):
+
+| Bối cảnh | `ground=` | Ánh sáng | Nhân vật đứng | Có gì |
+|---|---|---|---|---|
+| `B.BIEN()` | `"Sand"` | `B.anh_sang("bien")` | (0, 0, −6), trống x −6…6 | biển + bọt sóng từ z ≈ −16, dừa, dù, khăn tắm, lâu đài cát, chòi cứu hộ, thuyền, đảo xa |
+| `B.RUNG()` | `"LeafyGrass"` | `B.anh_sang("rung")` | (0, 0, −6) trên đường mòn | cây rừng to, thông, đường mòn đất chạy sâu, nấm đỏ, khúc gỗ, sương xanh |
+| `B.PHO_DEM()` | `"Grass"` | `B.anh_sang("dem")` | như `PHO`, gần đèn x ≈ −8 hoặc 13 cho mặt sáng | phố đêm + biển neon, dây đèn, vũng nước sau mưa |
+
+Khung dọc chỉ rộng khoảng ±4 stud ở khoảng cách 12 stud, nên đạo cụ muốn lọt khung phải đặt gần trục máy. Đạo cụ mới: `cay_dua`, `du_bien`, `khan_tam`, `lau_dai_cat`, `choi_cuu_ho`, `thuyen`, `da_bien`, `cay_rung`, `nam`, `khuc_go`, `duong_mon`, `bien_neon`, `day_den`, `vung_nuoc`. Lưu ý: `shape="ball"` luôn là hình cầu bán kính bằng nửa cạnh nhỏ nhất, không dẹt được; muốn tán dù hay mái vòm thì chồng các đĩa `cylinder`.
+
+Đạo cụ: `duong`, `den_long`, `cay_thu`, `cay_thong`, `nha_ong`, `cua_hang`, `toa_nha`, `oto`, `xe_buyt`, `ghe_cong_vien`, `ho_nuoc`, `ban_hoc`, `giuong`… (danh sách đủ trong `bando.py`). Trong nhà: `Lighting("indoor")`, `ground=None`.
 
 ## B8. Hiệu ứng âm thanh `sfx.py`
 
@@ -211,7 +253,7 @@ python3 ghep_giong.py --giong giong.mp3 --loi loi_doc.txt --ra out [--dai <giây
 ```
 python3 kiem_tra.py epN_video.mp4 --phu_de out/subs.json --giong out/voice_final.wav --dai <giây> --khung epN_khung.txt
 ```
-Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luật phụ đề, phụ đề ↔ tiếng nói, **khung hình** (đầu sát mép, mặt đè phụ đề). Rồi tự xem 5–8 khung: Minh đúng trang phục, có động tác, biểu cảm đúng lời, miệng mở khi nói, chân chạm đất, con vật không che mặt, đủ sáng; câu đầu đúng mở đầu; không đoạn kết.
+Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luật phụ đề, phụ đề ↔ tiếng nói, **khung hình** (đầu sát mép, mặt đè phụ đề). Rồi tự xem 5–8 khung: Minh đúng trang phục, có động tác, biểu cảm đúng lời, miệng không nhép theo giọng kể, chân chạm đất, con vật không che mặt, đủ sáng; câu đầu đúng mở đầu; không đoạn kết.
 
 Lỗi đã gặp:
 - Hai nhân vật ±1,5 với máy gần → một người ra khỏi khung → ±2,2, khung rộng hơn (`span`) hoặc `C.hai_nguoi()`.
