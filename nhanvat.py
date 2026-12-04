@@ -13,11 +13,13 @@ Kiểu áo (ao): tron, so_mi, ke_ngang, cham_bi, bong_chay, cardigan, vest, blou
               ao_phan_quang, hoodie_tron.
 Kiểu tóc (toc): ngan, re_ngoi, xoan, xu, bob, buoc_hai_ben, duoi_ngua, bui, bui_roi, dai, dinh, troc + kiểu gốc (short/messy/long/spiky/bun).
 Mũ (mu): mu_len, mu_noi, non_la, mu_rong_vanh, mu_bao_ho, mu_dau_bep, cap, tophat.
+Tuổi: look["tuoi"] hoặc npc(..., tuoi="tre_em"): em_be | tre_nho | tre_em | thieu_nien | nguoi_lon | nguoi_lon_to (rbx3d.TUOI).
+Tóc, mũ, phụ kiện được gắn vào khung đầu/thân của character() nên luôn đi theo đầu khi cúi, ngã, nhảy, quay đầu.
 Phụ kiện: tai_nghe, kinh_tren_dau, kinh_bao_ho, khan_quang_do, day_deo_the, vong_ngoc, deo_cheo, ca_vat, no, ong_nghe, dai_vo, mat_na, but."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from rbx3d import Part, character, rot_x, rot_y, rot_z, rad, BC, _look
+from rbx3d import Part, character, rot_x, rot_y, rot_z, rad, BC, _look, TUOI
 
 _DC = {}
 FD = "/usr/share/fonts/opentype/inter/"
@@ -242,9 +244,11 @@ def hat(base, yaw, k, mu, col=None, head_yaw=0.0, head_tilt=0.0):
     return out
 
 
-def acc3d(base, yaw, k, items, head_yaw=0.0, head_tilt=0.0, hair_col=(30, 30, 30)):
+def acc3d(base, yaw, k, items, head_yaw=0.0, head_tilt=0.0, hair_col=(30, 30, 30), chi=None):
+    """chi: None = tất cả, "dau" = chỉ đồ đeo trên đầu, "than" = chỉ đồ đeo trên thân."""
     Ry, Rh, H, T, S = _frame(base, yaw, k, head_yaw, head_tilt); out = []
     for it in items:
+        if chi is not None and (it in ACC_DAU) != (chi == "dau"): continue
         if it == "tai_nghe":         # đeo quanh cổ
             out += [Part(T([0, 3.98, -0.15]), S([1.5, 0.22, 1.2]), (30, 30, 34), Ry, shape="rbox", rad=0.1 * k, mat="Plastic")]
             for s in (-1, 1):
@@ -260,6 +264,10 @@ def acc3d(base, yaw, k, items, head_yaw=0.0, head_tilt=0.0, hair_col=(30, 30, 30
         elif it == "tui_xach":
             out.append(Part(T([1.75, 1.9, 0.2]), S([0.3, 0.9, 1.0]), (150, 80, 60), Ry, shape="rbox", rad=0.1 * k, mat="Leather"))
     return out
+
+
+ACC_DAU = {"kinh_tren_dau", "kinh_bao_ho", "mat_na"}
+_HEAD0 = (0.0, -4.66, 0.0)          # base sao cho tâm đầu nằm ở gốc tọa độ -> Part trong khung đầu
 
 
 def skirt(base, yaw, k, col, lab=False):
@@ -309,7 +317,14 @@ CAST = {
     "doanh_nhan": dict(skin=(240, 214, 190), shirt=(50, 60, 90), ao="vest", mau2=(245, 245, 245), pants=(50, 60, 90),
                        shoes=(30, 30, 34), hair=(240, 230, 200), toc="bob", mat="d", scale=1.05),
     "be_gai": dict(skin=(240, 200, 170), shirt=(240, 140, 190), ao="cardigan", mau2=(250, 250, 250), pants=(240, 200, 170), quan="vay",
-                   vay=(60, 100, 200), shoes=(240, 120, 170), hair=(30, 22, 26), toc="buoc_hai_ben", mat="d+ma_hong", scale=0.8),
+                   vay=(60, 100, 200), shoes=(240, 120, 170), hair=(30, 22, 26), toc="buoc_hai_ben", mat="d+ma_hong", tuoi="tre_nho"),
+    # trẻ con (tuoi= thu nhỏ người + đầu to hơn): dùng khi truyện có trẻ nhỏ
+    "be_trai": dict(skin=(236, 194, 158), shirt=(70, 150, 230), ao="ke_ngang", mau2=(250, 220, 70), pants=(236, 194, 158),
+                    quan="shorts", shoes=(240, 80, 60), hair=(30, 24, 22), toc="ngan", mat="d+ma_hong", tuoi="tre_nho"),
+    "hs_tieu_hoc_nam": dict(skin=(234, 190, 150), shirt=(246, 246, 244), ao="dong_phuc", phu_kien=["khan_quang_do"], pants=(30, 40, 80),
+                            quan="shorts", shoes=(40, 40, 44), hair=(25, 22, 28), toc="ngan", mat="d", tuoi="tre_em"),
+    "hs_tieu_hoc_nu": dict(skin=(238, 196, 160), shirt=(246, 246, 244), ao="dong_phuc", phu_kien=["khan_quang_do"], pants=(238, 196, 160),
+                           quan="vay", vay=(30, 40, 80), shoes=(250, 250, 250), hair=(28, 22, 26), toc="buoc_hai_ben", mat="d+mi", tuoi="tre_em"),
     "vo_si": dict(skin=(236, 190, 150), shirt=(240, 200, 60), ao="vo_phuc", phu_kien=["dai_vo"], mau3=(120, 120, 130), pants=(30, 50, 140),
                   shoes=(236, 190, 150), hair=(40, 30, 25), toc="dinh", mat="d"),
     "dau_bep": dict(skin=(236, 190, 150), shirt=(248, 248, 248), ao="ao_bep", pants=(40, 40, 44), shoes=(30, 30, 34), hair=(40, 30, 25),
@@ -325,8 +340,8 @@ def npc(base, yaw=0.0, look="hoc_sinh_nam", expr="smile", **pose):
     """Một nhân vật phụ chi tiết. look: tên trong CAST hoặc dict. pose: tham số diễn của character()
     (armL, armR, armL_side, armR_side, legswing, head_yaw, head_tilt, scale...)."""
     L = dict(CAST[look]) if isinstance(look, str) else dict(look)
-    k = pose.pop("scale", L.get("scale", 1.0))
-    hy, ht = pose.get("head_yaw", 0.0), pose.get("head_tilt", 0.0)
+    tuoi = pose.pop("tuoi", L.get("tuoi"))
+    k = pose.pop("scale", L.get("scale", TUOI[tuoi][0] if tuoi else 1.0))
     shirt = L.get("shirt", (200, 60, 60)); ao = L.get("ao", "tron"); pants = L.get("pants", (40, 50, 80))
     quan = L.get("quan", "long"); outfit = L.get("outfit", "tee")
     sleeves = L.get("sleeves", "long")
@@ -334,18 +349,26 @@ def npc(base, yaw=0.0, look="hoc_sinh_nam", expr="smile", **pose):
     ad = arm_decal(L.get("sleeve") or shirt, ao, L.get("mau2"), short=sleeves == "short")
     toc = L.get("toc", "ngan"); base_hair = toc if toc in ("short", "messy", "long", "spiky", "bun") else "bald"
     hat_core = L.get("mu") if L.get("mu") in ("cap", "tophat", "crown") else None
-    out = character(base, yaw=yaw, skin=L.get("skin", "Light orange"), shirt=shirt, pants=pants, shoes=L.get("shoes", "White"),
-                    hair=L.get("hair", (30, 28, 30)), hair_style=base_hair, sleeves=sleeves, expr=expr, face_style=L.get("mat", "d"),
-                    scale=k, hat=hat_core, outfit=outfit, sleeve_color=L.get("sleeve"), torso_decal=td, arm_decal=ad,
-                    pants_len="shorts" if quan == "shorts" else "long", **pose)
     hc = L.get("hair", (30, 28, 30))
+    # Tóc, mũ, phụ kiện dựng trong khung của đầu/thân/hông rồi giao cho character() gắn vào -> cúi, ngã, nhảy, quay đầu,
+    # nhìn theo (look_at), co giãn... tóc và mũ luôn đi theo đầu, không bao giờ bay ra.
+    dau, than, goc = [], [], []
     if base_hair == "bald" and toc != "troc":
         hidden_top = L.get("mu") in ("mu_len", "mu_bao_ho", "mu_noi", "mu_dau_bep")
-        hp = hair(base, yaw, k, toc, hc, hy, ht)
-        out += hp[1:] if hidden_top and toc in ("ngan", "re_ngoi", "dinh") else hp
-    if L.get("mu") and not hat_core: out += hat(base, yaw, k, L["mu"], L.get("mu_mau"), hy, ht)
-    if L.get("acc"): out += acc3d(base, yaw, k, L["acc"], hy, ht, hc)
-    if quan == "vay": out += skirt(base, yaw, k, L.get("vay", (60, 60, 140)))
-    if L.get("blouse"): out += skirt(base, yaw, k, shirt, lab=True)
-    if L.get("tap_de"): out += apron_lower(base, yaw, k, L.get("tap_de_mau", L.get("mau2") or (245, 245, 240)))
-    return out
+        hp = hair(_HEAD0, 0.0, 1.0, toc, hc)
+        dau += hp[1:] if hidden_top and toc in ("ngan", "re_ngoi", "dinh") else hp
+    if L.get("mu") and not hat_core: dau += hat(_HEAD0, 0.0, 1.0, L["mu"], L.get("mu_mau"))
+    if L.get("acc"):
+        dau += acc3d(_HEAD0, 0.0, 1.0, L["acc"], hair_col=hc, chi="dau")
+        than += acc3d((0, 0, 0), 0.0, 1.0, L["acc"], hair_col=hc, chi="than")
+    if quan == "vay": goc += skirt((0, 0, 0), 0.0, 1.0, L.get("vay", (60, 60, 140)))
+    if L.get("blouse"): goc += skirt((0, 0, 0), 0.0, 1.0, shirt, lab=True)
+    if L.get("tap_de"): goc += apron_lower((0, 0, 0), 0.0, 1.0, L.get("tap_de_mau", L.get("mau2") or (245, 245, 240)))
+    for nm, lst in (("head_extra", dau), ("body_extra", than), ("root_extra", goc)):
+        if nm in pose: lst += list(pose.pop(nm) or ())
+    if tuoi and "head_k" not in pose: pose["head_k"] = TUOI[tuoi][1]
+    pose.setdefault("nv_ten", look if isinstance(look, str) else L.get("ten", "npc"))
+    return character(base, yaw=yaw, skin=L.get("skin", "Light orange"), shirt=shirt, pants=pants, shoes=L.get("shoes", "White"),
+                     hair=hc, hair_style=base_hair, sleeves=sleeves, expr=expr, face_style=L.get("mat", "d"),
+                     scale=k, hat=hat_core, outfit=outfit, sleeve_color=L.get("sleeve"), torso_decal=td, arm_decal=ad,
+                     pants_len="shorts" if quan == "shorts" else "long", head_extra=dau, body_extra=than, root_extra=goc, **pose)

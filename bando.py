@@ -22,6 +22,9 @@ from rbx3d import Part, rot_x, rot_y, rot_z, rad, BC, coin
 FD = "/usr/share/fonts/opentype/inter/"; EMOF = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 _DC = {}
 UP = rot_x(-math.pi / 2)            # xoay một tấm để mặt +z (mặt có decal) hướng lên trời
+# Tỉ lệ nhà theo người: Minh cao ~5,4 stud (6,3 kể cả vương miện). Nhà luôn to hơn người: một tầng 8,5 stud, cửa 7,4 stud.
+TANG = 8.5
+CUA_CAO = 7.4
 THU = [(232, 120, 35), (214, 70, 40), (240, 182, 52), (200, 96, 38), (178, 52, 40), (126, 150, 60)]
 XANH = [(76, 150, 66), (58, 128, 58), (96, 165, 72), (70, 140, 80)]
 
@@ -56,7 +59,9 @@ def bang_chu(text, w=1000, h=220, bg=(22, 52, 120), fg=(255, 255, 255), emo=(), 
                 ei = Image.new("RGBA", (160, 160), (0, 0, 0, 0)); ImageDraw.Draw(ei).text((10, 10), e, font=ef, embedded_color=True)
                 ei = ei.crop(ei.getbbox()); ei = ei.resize((int(ei.width * fs / ei.height), fs))
                 im.alpha_composite(ei, (int(x), int(y0 - fs / 2))); x += fs * 1.1
-    a = np.array(im); _DC[key] = a; return a
+    a = np.array(im); _DC[key] = a
+    import kiem_hinh; kiem_hinh.dang_ky_chu(a, text)          # nhớ chữ (kiểm cỡ chữ, vùng phụ đề) + chặn tên thương hiệu thật
+    return a
 
 def bien(x, y, z, yaw, w, h, text, bg=(22, 52, 120), fg=(255, 255, 255), emo=(), vien=(255, 255, 255), day=0.25):
     """Biển chữ (tấm dày `day`) đặt ở (x,y,z), mặt chữ hướng theo yaw (0 = hướng +z)."""
@@ -191,48 +196,51 @@ def _window(Q, R, x, y, z, w=2.6, h=3.0, glass=(130, 170, 200), lit=False, trim=
 
 def nha_ong(x, z, yaw=0.0, w=14, d=10, tang=2, tuong=(206, 170, 110), mat="WoodPlanks", mai=(70, 60, 60), cua=(190, 50, 40),
             chop=(40, 60, 110), garage=False, hien=True, ong_khoi=True, hoa=True, lit=False):
-    """Nhà ván ốp 1–2 tầng, cửa sổ có chớp, bồn hoa, mái hiên, ống khói, gara. Mặt trước hướng +z (trước khi xoay yaw)."""
-    R, Q = _Q(x, z, yaw); h = tang * 5.0; trim = (245, 245, 240); fz = d / 2
+    """Nhà ván ốp 1–2 tầng, cửa sổ có chớp, bồn hoa, mái hiên, ống khói, gara. Mặt trước hướng +z (trước khi xoay yaw).
+    Tỉ lệ theo người: mỗi tầng TANG stud, cửa CUA_CAO stud -> nhân vật (cao ~6,3 kể cả vương miện) luôn thấp hơn cửa."""
+    R, Q = _Q(x, z, yaw); h = tang * TANG; trim = (245, 245, 240); fz = d / 2; ch = CUA_CAO
     out = [Part(Q([0, 0.4, 0]), (w + 0.8, 0.8, d + 0.8), (150, 150, 146), R, mat="Concrete"),
            Part(Q([0, h / 2 + 0.8, 0]), (w, h, d), tuong, R, mat=mat)]
     for sg in (1, -1):
-        out.append(Part(Q([0, h + 0.8 + 1.9, sg * (d / 4 + 0.3)]), (w + 1.2, 3.8, d / 2 + 0.6), mai, R @ rot_y(0 if sg > 0 else math.pi), shape="wedge", mat="Slate"))
+        out.append(Part(Q([0, h + 0.8 + 2.4, sg * (d / 4 + 0.3)]), (w + 1.2, 4.8, d / 2 + 0.6), mai, R @ rot_y(0 if sg > 0 else math.pi), shape="wedge", mat="Slate"))
     out.append(Part(Q([0, h + 0.95, 0]), (w + 1.3, 0.3, d + 1.3), trim, R))
-    if ong_khoi: out.append(Part(Q([w * 0.28, h + 4.2, -d * 0.15]), (1.4, 4.4, 1.4), (150, 70, 55), R, mat="Brick"))
+    if ong_khoi: out.append(Part(Q([w * 0.28, h + 5.0, -d * 0.15]), (1.6, 5.2, 1.6), (150, 70, 55), R, mat="Brick"))
     # cửa + bậc + mái hiên
-    out += [Part(Q([0, 3.2, fz + 0.08]), (3.0, 5.0, 0.2), trim, R), Part(Q([0, 3.05, fz + 0.16]), (2.4, 4.6, 0.15), cua, R, mat="WoodPlanks"),
-            Part(Q([0.75, 3.0, fz + 0.3]), (0.22, 0.22, 0.22), (220, 180, 60), R, shape="ball", mat="Metal"),
-            Part(Q([0, 0.55, fz + 1.0]), (3.6, 0.5, 1.6), (170, 168, 162), R, mat="Concrete")]
+    out += [Part(Q([0, 0.8 + ch / 2 + 0.1, fz + 0.08]), (3.6, ch + 0.4, 0.2), trim, R),
+            Part(Q([0, 0.8 + ch / 2, fz + 0.16]), (3.0, ch, 0.15), cua, R, mat="WoodPlanks"),
+            Part(Q([0.95, 0.8 + ch * 0.47, fz + 0.3]), (0.26, 0.26, 0.26), (220, 180, 60), R, shape="ball", mat="Metal"),
+            Part(Q([0, 0.55, fz + 1.0]), (4.2, 0.5, 1.8), (170, 168, 162), R, mat="Concrete")]
     if hien:
-        out.append(Part(Q([0, 6.2, fz + 0.9]), (4.4, 0.7, 1.8), mai, R, shape="wedge", mat="Slate"))
-    xs = (-w / 2 + 2.8, w / 2 - 2.8)
+        out.append(Part(Q([0, 0.8 + ch + 0.9, fz + 1.0]), (5.2, 0.8, 2.0), mai, R, shape="wedge", mat="Slate"))
+    xs = (-w / 2 + 2.9, w / 2 - 2.9)
     for fl in range(tang):
-        yy = 3.4 + fl * 5.0
+        yy = 5.0 + fl * TANG
         for wx in xs:
             if garage and fl == 0 and wx > 0: continue
-            out += _window(Q, R, wx, yy, fz, lit=lit, shutter=chop, box=((220, 60, 70), (240, 150, 60), (245, 210, 80)) if (hoa and fl == 0) else None)
-        if fl > 0: out += _window(Q, R, 0, yy, fz, w=2.0, lit=lit, shutter=None)
+            out += _window(Q, R, wx, yy, fz, w=2.8, h=3.6, lit=lit, shutter=chop, box=((220, 60, 70), (240, 150, 60), (245, 210, 80)) if (hoa and fl == 0) else None)
+        if fl > 0: out += _window(Q, R, 0, yy, fz, w=2.2, h=3.6, lit=lit, shutter=None)
     if garage:
-        gx = w / 2 + 3.5
-        out += [Part(Q([gx, 2.6, -0.5]), (7, 5.2, d - 1), tuong, R, mat=mat),
-                Part(Q([gx, 5.5, -0.5]), (7.6, 0.6, d), mai, R, mat="Slate"),
-                Part(Q([gx, 2.3, fz - 0.9]), (5.6, 4.4, 0.2), (235, 235, 230), R, mat="WoodPlanks")]
+        gx = w / 2 + 3.8
+        out += [Part(Q([gx, 4.0, -0.5]), (7.6, 8.0, d - 1), tuong, R, mat=mat),
+                Part(Q([gx, 8.3, -0.5]), (8.2, 0.6, d), mai, R, mat="Slate"),
+                Part(Q([gx, 3.6, fz - 0.9]), (6.2, 7.0, 0.2), (235, 235, 230), R, mat="WoodPlanks")]
     return out
 
-def cua_hang(x, z, yaw=0.0, w=14, d=10, h=10, tuong=(196, 170, 130), mat="WoodPlanks", ten="TIỆM BÁNH", mai_hien=((200, 50, 50), (245, 245, 240)),
+def cua_hang(x, z, yaw=0.0, w=14, d=10, h=14, tuong=(196, 170, 130), mat="WoodPlanks", ten="TIỆM BÁNH", mai_hien=((200, 50, 50), (245, 245, 240)),
              cua=(150, 40, 40), emo=(), lit=False):
-    """Cửa hàng 2 tầng: tủ kính lớn, mái hiên sọc, biển tên."""
-    R, Q = _Q(x, z, yaw); fz = d / 2; trim = (245, 245, 240)
+    """Cửa hàng 2 tầng: tủ kính lớn, mái hiên sọc, biển tên. Cửa cao CUA_CAO, mái hiên ở trên đầu người."""
+    R, Q = _Q(x, z, yaw); fz = d / 2; trim = (245, 245, 240); ch = CUA_CAO
     out = [Part(Q([0, h / 2, 0]), (w, h, d), tuong, R, mat=mat), Part(Q([0, h + 0.3, 0]), (w + 0.8, 0.6, d + 0.8), trim, R)]
-    out += [Part(Q([-w * 0.18, 2.6, fz + 0.06]), (w * 0.5, 3.8, 0.15), trim, R),
-            Part(Q([-w * 0.18, 2.6, fz + 0.12]), (w * 0.46, 3.4, 0.08), (255, 220, 160) if lit else (150, 190, 210), R, mat="Glass", emissive=0.9 if lit else 0),
-            Part(Q([w * 0.28, 2.6, fz + 0.06]), (2.8, 5.0, 0.15), trim, R), Part(Q([w * 0.28, 2.5, fz + 0.14]), (2.3, 4.6, 0.1), cua, R, mat="WoodPlanks")]
+    out += [Part(Q([-w * 0.18, 3.7, fz + 0.06]), (w * 0.5, 5.6, 0.15), trim, R),
+            Part(Q([-w * 0.18, 3.7, fz + 0.12]), (w * 0.46, 5.2, 0.08), (255, 220, 160) if lit else (150, 190, 210), R, mat="Glass", emissive=0.9 if lit else 0),
+            Part(Q([w * 0.28, 0.2 + ch / 2 + 0.2, fz + 0.06]), (3.4, ch + 0.4, 0.15), trim, R),
+            Part(Q([w * 0.28, 0.2 + ch / 2, fz + 0.14]), (2.9, ch, 0.1), cua, R, mat="WoodPlanks")]
     # mái hiên sọc (decal trên mặt dốc của wedge)
     sw = int(w * 40); im = Image.new("RGBA", (sw, 120), (0, 0, 0, 0)); dd = ImageDraw.Draw(im); n = max(4, int(w))
     for i in range(n): dd.rectangle((i * sw / n, 0, (i + 1) * sw / n, 120), fill=_rgb(mai_hien[i % 2]) + (255,))
-    out.append(Part(Q([0, 5.5, fz + 1.1]), (w - 0.6, 1.4, 2.2), mai_hien[0], R, shape="wedge", mat="Fabric", decal=np.array(im)))
-    out += bien(*Q([0, 7.6, fz + 0.2]), yaw, min(w - 2, 9), 1.6, ten, bg=(30, 30, 36), emo=emo)
-    out += _window(Q, R, -w * 0.25, 7.9, fz, w=2.2, h=2.4, lit=lit, shutter=None, box=((220, 60, 70), (245, 210, 80)))[:4] if w > 15 else []
+    out.append(Part(Q([0, 8.6, fz + 1.2]), (w - 0.6, 1.4, 2.4), mai_hien[0], R, shape="wedge", mat="Fabric", decal=np.array(im)))
+    out += bien(*Q([0, 10.6, fz + 0.2]), yaw, min(w - 2, 9), 1.6, ten, bg=(30, 30, 36), emo=emo)
+    out += _window(Q, R, -w * 0.25, 12.4, fz, w=2.2, h=2.0, lit=lit, shutter=None, box=((220, 60, 70), (245, 210, 80)))[:4] if w > 15 else []
     return out
 
 def thap_dong_ho(x, z, yaw=0.0, h=22, y0=0.0, tuong=(170, 90, 70)):
@@ -248,20 +256,21 @@ def thap_dong_ho(x, z, yaw=0.0, h=22, y0=0.0, tuong=(170, 90, 70)):
         out.append(Part(Q([0, h + 2.4, sg * 1.45]), (5.6, 3.6, 2.9), (60, 80, 110), R @ rot_y(0 if sg > 0 else math.pi), shape="wedge", mat="Slate"))
     return out
 
-def toa_nha(x, z, yaw=0.0, w=30, d=14, h=12, tuong=(170, 80, 62), mat="Brick", ten="ỦY BAN THỊ TRẤN", cot=True, thap=False, emo=()):
+def toa_nha(x, z, yaw=0.0, w=30, d=14, h=17, tuong=(170, 80, 62), mat="Brick", ten="ỦY BAN THỊ TRẤN", cot=True, thap=False, emo=(),
+            trim=(238, 232, 220), bac=(190, 188, 182)):
     """Tòa nhà công cộng: cột, bậc thềm, cửa đôi, biển tên; thap=True thêm tháp đồng hồ ở giữa."""
-    R, Q = _Q(x, z, yaw); fz = d / 2; trim = (238, 232, 220)
+    R, Q = _Q(x, z, yaw); fz = d / 2
     out = [Part(Q([0, h / 2, 0]), (w, h, d), tuong, R, mat=mat), Part(Q([0, h + 0.4, 0]), (w + 1, 0.8, d + 1), trim, R, mat="Concrete"),
-           Part(Q([0, 0.35, fz + 2.2]), (12, 0.7, 4.4), (190, 188, 182), R, mat="Concrete"),
-           Part(Q([0, 0.9, fz + 1.4]), (11, 0.5, 2.6), (200, 198, 192), R, mat="Concrete")]
-    out += [Part(Q([sx, 3.0, fz + 0.1]), (2.2, 4.8, 0.2), (40, 50, 60), R, mat="Glass") for sx in (-1.2, 1.2)]
-    out.append(Part(Q([0, 5.8, fz + 0.15]), (5.6, 0.6, 0.3), trim, R))
+           Part(Q([0, 0.35, fz + 2.2]), (12, 0.7, 4.4), bac, R, mat="Concrete"),
+           Part(Q([0, 0.9, fz + 1.4]), (11, 0.5, 2.6), _sh(bac, 1.05), R, mat="Concrete")]
+    out += [Part(Q([sx, 1.15 + CUA_CAO / 2, fz + 0.1]), (2.6, CUA_CAO + 0.4, 0.2), (40, 50, 60), R, mat="Glass") for sx in (-1.4, 1.4)]
+    out.append(Part(Q([0, 1.15 + CUA_CAO + 0.8, fz + 0.15]), (6.4, 0.6, 0.3), trim, R))
     if cot:
         out += [Part(Q([sx, h / 2 - 1.2, fz + 1.4]), (1.1, h - 2.4, 1.1), trim, R, shape="cylinder", mat="Concrete") for sx in (-5, -2.6, 2.6, 5)]
         out.append(Part(Q([0, h - 0.8, fz + 1.4]), (12, 1.0, 1.8), trim, R, mat="Concrete"))
     for sx in (-w / 2 + 3.5, -w / 2 + 7.5, w / 2 - 7.5, w / 2 - 3.5):
-        for yy in (3.6, 8.4):
-            out += _window(Q, R, sx, yy, fz, w=2.4, h=3.0, shutter=None)
+        for yy in (5.0, 5.0 + TANG):
+            out += _window(Q, R, sx, yy, fz, w=2.6, h=3.6, shutter=None)
     out += bien(*Q([0, h - 2.6 if not cot else h + 1.6, fz + (0.2 if not cot else 1.0)]), yaw, 12, 1.6, ten, bg=(30, 32, 40), emo=emo)
     if thap: out += thap_dong_ho(*Q([0, 0, -1])[[0, 2]], yaw, h=h + 12, tuong=tuong)
     return out
@@ -462,7 +471,7 @@ def QUANG_TRUONG(dem=False, ten="ỦY BAN THỊ TRẤN", bang="LỄ HỘI MÙA T
     """Quảng trường lát đá, ủy ban có tháp đồng hồ ở z≈-40. Nhân vật: quanh (0, 0.6, -12), mặt đất y = 0,6 (sàn lát)."""
     P = [Part((0, 0.3, -12), (70, 0.6, 46), (176, 170, 160), mat="Cobblestone", shadow=False)]
     P += [q for q in toa_nha(0, -42, w=34, ten=ten, thap=True)]
-    P += bang_ron(0, 6.5, -26, 0, bang, w=16, emo=("🍁",))
+    P += bang_ron(0, 9.0, -26, 0, bang, w=16, emo=("🍁",))
     P += dai_phun_nuoc(0, -12)
     for x in (-14, 14): P += ghe_cong_vien(x, -20, yaw=0, y=0.6)
     for x in (-28, 28): P += cay_thu(x, -24, 1.0, y=0.6) + den_long(x * 0.75, -22, on=dem, y=0.6)
@@ -473,7 +482,8 @@ def QUANG_TRUONG(dem=False, ten="ỦY BAN THỊ TRẤN", bang="LỄ HỘI MÙA T
 def TRUONG_HOC(ten="TRƯỜNG TIỂU HỌC HOA SEN"):
     """Trường gạch đỏ ở z≈-40, sân trước. Nhân vật quanh (0, 0, -16)."""
     P = [Part((0, 0.05, -16), (60, 0.1, 28), (90, 92, 100), mat="Asphalt", shadow=False)]
-    P += toa_nha(0, -40, w=40, h=13, ten=ten, cot=True, emo=("🏫",))
+    # học sinh áo trắng: cột vàng, bậc và sân sẫm để không hòa vào nền
+    P += toa_nha(0, -40, w=40, h=18, ten=ten, cot=True, emo=("🏫",), trim=(232, 190, 96), bac=(120, 118, 116))
     co = Image.new("RGBA", (300, 200), (218, 37, 29, 255)); dc = ImageDraw.Draw(co)
     dc.polygon([(150 + 60 * math.cos(math.pi / 2 + i * math.pi * 4 / 5) * (1 if True else 0), 100 - 60 * math.sin(math.pi / 2 + i * math.pi * 4 / 5)) for i in range(5)], fill=(255, 221, 0, 255))
     P += [Part((-24, 7, -28), (0.35, 14, 0.35), (200, 200, 205), shape="cylinder", mat="Metal"),
@@ -526,13 +536,15 @@ def PHONG_NGU(poster="TIN VÀO TRỰC GIÁC!", mau_chan=(200, 60, 50)):
 
 def TIEM_BANH(ten="TIỆM BÁNH NHÀ LÁ"):
     """Trong tiệm bánh: quầy kính, bánh, bảng giá. Nhân vật sau quầy (0,0,-8) hoặc trước quầy (2,0,0)."""
-    P = phong(w=28, d=22, h=10, tuong=(230, 215, 190), san="CeramicTiles", mau_san=(200, 196, 188))
-    P += [Part((0, 1.8, -5), (16, 3.6, 3), (150, 95, 60), mat="WoodPlanks"), Part((0, 3.75, -5), (16.4, 0.3, 3.4), (235, 230, 220), mat="Marble"),
-          Part((0, 5.0, -5.2), (14, 2.2, 2.4), (200, 225, 235), mat="Glass")]
+    # tường gạch nung + mặt quầy đá sẫm: đầu bếp áo trắng, mũ trắng tách hẳn khỏi nền (luật không trùng màu)
+    P = phong(w=28, d=22, h=10, tuong=(146, 94, 76), tuong2=(132, 84, 68), san="CeramicTiles", mau_san=(200, 196, 188))
+    P += [Part((0, 1.3, -5), (16, 2.6, 3), (150, 95, 60), mat="WoodPlanks"), Part((0, 2.75, -5), (16.4, 0.3, 3.4), (64, 60, 58), mat="Marble"),
+          Part((0, 3.55, -5.2), (14, 1.3, 2.4), (96, 136, 146), mat="Glass"),
+          Part((0, 4.26, -5.2), (14.3, 0.14, 2.6), (84, 56, 38), mat="WoodPlanks")]        # nắp gỗ sẫm: vai áo trắng không dính vào mặt kính sáng      # quầy ngang hông: người sau quầy vẫn thấy rõ
     rng = np.random.default_rng(4)
     for i in range(10):
         x = -6 + i * 1.35; c = [(220, 160, 90), (240, 200, 150), (200, 110, 70), (250, 220, 230)][i % 4]
-        P.append(Part((x, 4.25, -5.2), (1.0, 0.6, 1.0), c, shape="cylinder" if i % 2 else "ball", mat="Fabric"))
+        P.append(Part((x, 3.25, -5.2), (1.0, 0.6, 1.0), c, shape="cylinder" if i % 2 else "ball", mat="Fabric"))
     P += tranh(0, 7.0, -10.9, chu=ten + "\nbánh mì 15k · bánh ngọt 20k", w=12, h=3, bg=(40, 30, 25), fg=(255, 240, 220))
     for x in (-10, 10): P += [Part((x, 8.6, -6), (1.6, 0.8, 1.6), (220, 80, 50), shape="ball", mat="Plastic", light=((255, 220, 170), 16, 1.2))]
     return P
@@ -736,7 +748,7 @@ def bien_neon(x, y, z, yaw, text, mau=(255, 70, 160), w=6.0, h=1.6):
     out.append(Part(Q([0, 0, 1.2]), (0.1, 0.1, 0.1), mau, R, mat="Neon", shadow=False, light=(mau, 14, 1.6)))
     return out
 
-def day_den(x0, x1, z, y=8.5, vong=1.6, n=18, mau=((255, 210, 120), (255, 120, 120), (140, 200, 255), (160, 255, 160))):
+def day_den(x0, x1, z, y=9.8, vong=1.6, n=18, mau=((255, 210, 120), (255, 120, 120), (140, 200, 255), (160, 255, 160))):
     """Dây đèn bóng nhỏ căng ngang phố từ x0 tới x1 ở độ sâu z (võng xuống ở giữa)."""
     out = [Part(((x0 + x1) / 2, y - vong * 0.55, z), (abs(x1 - x0), 0.05, 0.05), (30, 30, 30), shadow=False)]
     for i in range(n + 1):
@@ -752,8 +764,8 @@ def PHO_DEM(ten_cua_hang=("TIỆM BÁNH", "TẠP HÓA"), mua=True):
     """Phố chính ban đêm: cửa sổ sáng, đèn lồng bật, biển neon, dây đèn, vũng nước. Dùng Lighting("night") hoặc ANH_SANG["dem"].
     Nhân vật như PHO: trên đường z≈-14..-18 (y = 0,2). Nên đặt nhân vật gần một đèn (x≈-8 hoặc 13) để mặt sáng."""
     P = PHO(dem=True, ten_cua_hang=ten_cua_hang)
-    P += bien_neon(-12, 10.2, -26.6, 0, "MỞ CỬA", (255, 70, 160), w=5.0, h=1.3) + bien_neon(23, 10.2, -26.6, 0, "24/7", (70, 220, 255), w=3.4, h=1.3)
-    P += bien_neon(-24, 9.5, 8.6, 180, "KARAOKE", (180, 90, 255), w=5.4, h=1.3)
+    P += bien_neon(-12, 12.6, -26.6, 0, "MỞ CỬA", (255, 70, 160), w=5.0, h=1.3) + bien_neon(23, 12.6, -26.6, 0, "24/7", (70, 220, 255), w=3.4, h=1.3)
+    P += bien_neon(-24, 10.8, 8.6, 180, "KARAOKE", (180, 90, 255), w=5.4, h=1.3)
     P += day_den(-30, -8, -19.5) + day_den(13, 30, -19.5)
     if mua:
         for x, z, w, d in ((-6, -12, 5, 2.6), (4, -16.5, 3.4, 2.0), (16, -11, 6, 2.8), (-20, -15, 4, 2.2), (9, -6.5, 3.0, 1.8)): P += vung_nuoc(x, z, w, d)

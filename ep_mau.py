@@ -9,6 +9,7 @@ Có sẵn: máy quay theo tên cỡ cảnh (cam.py), động tác theo tên (chu
     TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 ep_mau.py render   # bản xem nhanh
     python3 ep_mau.py render                       # bản thật (FPS 30, SCALE 0.667)
     python3 ep_mau.py lai 3                        # xóa cảnh 3 để dựng lại
+    python3 ep_mau.py lien_mach                    # kiểm cả tập: liền mạch qua cú cắt, nhân vật phụ, âm khớp hình
     python3 ep_mau.py ghep                         # nối hình + hiệu ứng âm thanh + nhạc (+ giọng, phụ đề nếu có)
     python3 kiem_tra.py mau_video.mp4 --khung mau_khung.txt
 
@@ -36,9 +37,9 @@ def _canh_tuyet():
     P = []
     for x, z, s in ((-9, -14, 1.2), (8, -18, 1.4), (-15, -24, 1.6), (15, -8, 1.1), (-13, 2, 1.0), (21, -26, 1.7), (-4, -30, 1.5)):
         P += hu.thong_tuyet(x, z, s)
-    P += hu.nguoi_tuyet(6.5, -7.5, 0.9, yaw=-20)
+    P += hu.nguoi_tuyet(13.0, -15.0, 0.9, yaw=-35)         # không đứng ngay sau lưng Minh (người tuyết trắng dễ trùng màu tay, giày)
     P += hu.phu_tuyet(fence(-18, -12, -6, -20, color=(150, 110, 80)))
-    P += hu.phu_tuyet(house(2, -34, w=14, d=10, h=8, wall="Brick yellow", roof="Bright red"))
+    P += hu.phu_tuyet(house(2, -34, w=14, d=10, wall="Brick yellow", roof="Bright red"))
     return P
 NEN = _canh_tuyet()
 ZM = -8 + cd.dong("di", 1.6)["_tien"]           # chỗ Minh dừng lại sau khi đi 1.6 giây
@@ -135,9 +136,10 @@ SFX = [at(0, 0.0, "gio", -10), at(0, 0.1, "buoc_chan", -8),
        at(1, 0.0, "luot", -6), at(1, 0.2, "meo", -3), at(1, 0.3, "giat_zoom", -2), at(1, 0.3, "bat_ngo", -4),
        at(2, 0.0, "luot_nhanh", -6), at(2, 0.25, "cho_sua", -4), at(2, 0.4, "nhun", -6), at(2, 1.3, "nhun", -6),
        at(3, 0.0, "luot", -8), at(3, 0.25, "bat_ra", -6), at(3, 0.4, "lung_linh", -10), at(3, 0.8, "meo", -6, 0.0, 3),
-       at(4, 0.0, "luot_nhanh", -6), at(4, 0.25, "truot_chan", -2), at(4, 0.65, "bet", -1), at(4, 0.7, "roi", -6),
+       at(4, 0.0, "luot_nhanh", -6), at(4, 0.25, "truot_chan", -2), at(4, 0.75, "roi", -6),
        at(5, 0.0, "luot", -8), at(5, 0.35, "thac_mac", -3), at(5, 0.4, "chip_chip", -10),
-       at(6, 0.0, "luot_nhanh", -8), at(6, 0.2, "cho_sua", -6), at(6, 0.3, "cuoi_dam_dong", -14)]
+       at(6, 0.0, "luot_nhanh", -8), at(6, 0.2, "cho_sua", -6), at(6, 0.3, "cuoi_dam_dong", -14)] \
+    + cd.am_thanh(START[4] + 0.2, "nga_ngua", dai=1.4, db=-1)     # tiếng "bet" đặt đúng khung thân chạm đất (âm khớp hình)
 
 
 def frame(k, t, subs=None, khung=None):
@@ -150,6 +152,9 @@ def frame(k, t, subs=None, khung=None):
     im = zoom_blur(im, blur)
     if khung is not None and k not in (0, 3, 6) and an:     # cảnh 1, 4, 7 cố ý không lấy Minh làm chủ thể
         khung += C.kiem_khung(cam, an, f"cảnh {k + 1} giây {t:.1f}")
+    import va_cham, tuong_phan, kiem_hinh   # xuyên, trùng màu, che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ -> báo để sửa
+    for w in va_cham.canh_bao(xoa=True) + tuong_phan.canh_bao(xoa=True) + kiem_hinh.canh_bao(xoa=True):
+        if khung is not None: khung.append(f"cảnh {k + 1} giây {t:.1f}: {w}")
     fr = Image.fromarray(im)
     if subs:
         import subs as SB; fr = fr.convert("RGBA"); SB.draw(fr, T, subs); fr = fr.convert("RGB")
@@ -185,7 +190,16 @@ def worker():
             with open(out + ".khung.txt", "w", encoding="utf-8") as f: f.write("\n".join(kh))
         os.remove(lock)
 
+def lien_mach_in():
+    import lien_mach
+    ws = lien_mach.kiem_tap(SHOTS, START, FPS, SFX)
+    for w in ws: print("  !", w)
+    return ws
+
 def render_all():
+    lien_mach_in()
+    if TAG != "nhap" and "KIEM" not in os.environ:     # bản thật: lỗi đã sửa ở bước xem thử -> tắt các luật chỉ-báo-lỗi cho nhanh
+        os.environ["KIEM"] = "0"
     d = _dir()
     for f in os.listdir(d):
         if f.endswith(".lock") or f.endswith(".part.mp4"): os.remove(os.path.join(d, f))   # dọn đoạn dở của lần trước
@@ -202,6 +216,7 @@ def lai(ks):
         if int(f[:3]) in ks: os.remove(os.path.join(d, f))
 
 def sheet(specs, cols=4):
+    lien_mach_in()
     ims = []
     for sp in specs:
         k, t = sp.split(":"); kh = []
@@ -235,5 +250,6 @@ if __name__ == "__main__":
     elif a[:1] == ["ghep"]: ghep()
     elif a[:1] == ["sheet"]: sheet(a[1:])
     elif a[:1] == ["lai"]: lai([int(x) for x in a[1:]])
+    elif a[:1] == ["lien_mach"]: lien_mach_in() or print("  liền mạch: không có lỗi")
     elif a[:1] == ["info"]: print(N, "cảnh", [round(x, 2) for x in START], "dài", round(DUR, 2), "giây")
     else: print(__doc__)

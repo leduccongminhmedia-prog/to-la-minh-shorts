@@ -12,10 +12,16 @@ Kho code và tài nguyên của kênh "Tớ Là Minh" (repo đang để Public).
 - `kiem_tra.py` – kiểm tra tự động trước khi giao (cả khung hình)
 - `dien.py` – chớp mắt tự nhiên, lịch đổi biểu cảm theo tình huống `mat()`, gợi ý biểu cảm từ lời kể `mat_theo_loi()` (giọng kể ngôi thứ nhất nên miệng không nhép)
 - `rbx3d.py` – bộ dựng 3D kiểu Roblox, đồ họa chân thật (`REAL=1`), nhân vật `minh()` / `character()` có tư thế (khuỷu, gối, cúi, ngồi, nằm, nhìn theo điểm, cầm đồ)
-- `nhanvat.py` – nhân vật phụ `npc()` + 19 nhân vật dựng sẵn (`CAST`)
-- `bando.py` – bối cảnh dựng sẵn + ~50 đạo cụ
+- `nhanvat.py` – nhân vật phụ `npc()` + 22 nhân vật dựng sẵn (`CAST`, có trẻ con); tóc, mũ, phụ kiện gắn chặt vào đầu
+- `va_cham.py` – chống xuyên: người/con vật không lồng nhau, có khe hở, không đi xuyên nhà (render tự gọi)
+- `kiem_hinh.py` – luật tự kiểm từng khung: che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ trên hình, thương hiệu thật
+- `lien_mach.py` – luật kiểm cả tập: liền mạch qua cú cắt, nhân vật phụ giữ nguyên, âm khớp hình
+- `dao_cu.py` – 45 đạo cụ dựng sẵn (sofa, tivi, tủ lạnh, xe máy, ATM, rương báu, trà sữa, UFO, tên lửa…) + 10 đồ cầm tay mới
+- `tuong_phan.py` – luật không trùng màu: tự báo khi nhân vật hòa màu với bàn, tường, nền sát bên
+- `hu_hong.py` – bản hỏng của mọi đạo cụ/nhà/xe (nứt, hư nặng, đổ nát) + cảnh đang sập
+- `bando.py` – bối cảnh dựng sẵn + ~50 đạo cụ, nhà đúng tỉ lệ người (tầng 8,5 stud, cửa 7,4 stud)
 - `sfx.py` – ~125 hiệu ứng tổng hợp (có tiếng gà, heo, ngựa, cừu, cáo…) + 127 âm thật
 - `hieu_ung_chu.py`, `subs.py` – chữ bật ra; phụ đề 1 dòng ≤4 chữ, từ khóa đỏ mận
-- `xem_thu.py` – vẽ bảng tra: `nhan_vat`, `ban_do`, `mat`, `dong_tac`, `dong_vat`, `hieu_ung`, `co_canh`
+- `xem_thu.py` – vẽ bảng tra: `nhan_vat`, `ban_do`, `mat`, `dong_tac`, `dong_vat`, `hieu_ung`, `co_canh`, `tuoi`, `hong`, `dao_cu`, `cam_tay`
 - `nhap_sfx_that.py` – nhập thêm âm thật từ repo GitHub
 - `assets/` – nhạc `numbers.mp3` (không phải của kênh), bảng ảnh `bang_*.jpg`, `sfx/`, `sfx_that/` (nguồn và giấy phép trong `NGUON.md`, `giay_phep/`)

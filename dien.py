@@ -65,3 +65,23 @@ def mat_theo_loi(loi, mac_dinh="smile"):
     for tus, e in TU_KHOA_MAT:
         if any(re.search(r"(?<!\w)" + re.escape(tu) + r"(?!\w)", s) for tu in tus): return e
     return mac_dinh
+
+
+# ------------------------------------------------------------------ nhìn đúng chỗ (luật: nhìn người đang nói, nhìn về phía sự việc)
+def nhin(t, lich, dai=0.25):
+    """Lịch nhìn theo thời gian, quay đầu mượt trong `dai` giây khi đổi chỗ nhìn. lich = [(giây, điểm), ...];
+    điểm là (x, y, z), hàm t -> (x, y, z) (bám theo con vật đang chạy), hoặc None (nhìn thẳng). Trả dict(look_at=...):
+        P += cd.minh_dong(M0, "dung_tho", t, **dien.nhin(t, [(0, dau_meo), (0.9, cam.pos)]))
+    Gợi ý: hai người nói chuyện thì nhìn đầu nhau (anchors["head"]); có tiếng động / con vật chạy tới thì quay về phía đó
+    ngay lúc sự việc xảy ra; câu chốt cạn lời thì nhìn thẳng máy (cam.pos)."""
+    lich = sorted(lich, key=lambda a: a[0])
+    def P(d, tt):
+        if d is None: return None
+        return np.asarray(d(tt) if callable(d) else d, float)
+    cur = P(lich[0][1], t); prev = None; t_doi = None
+    for i, (g, d) in enumerate(lich):
+        if t >= g:
+            prev = P(lich[i - 1][1], t) if i > 0 else None; cur = P(d, t); t_doi = g if i > 0 else None
+    if t_doi is not None and prev is not None and cur is not None and t - t_doi < dai:
+        u = (t - t_doi) / dai; u = u * u * (3 - 2 * u); cur = prev + (cur - prev) * u
+    return {} if cur is None else dict(look_at=tuple(cur))

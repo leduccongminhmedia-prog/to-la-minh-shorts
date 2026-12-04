@@ -474,9 +474,11 @@ def _bird(S, p, mau, mau2):
     return K
 
 
-def con_vat(loai, base, t=0.0, yaw=0.0, dong="tho", toc=1.0, co=1.0, mau=None, mau2=None, look_at=None, them=None, anchors=None):
+def con_vat(loai, base, t=0.0, yaw=0.0, dong="tho", toc=1.0, co=1.0, mau=None, mau2=None, look_at=None, them=None, anchors=None,
+            nang=0.5, va_cham=True):
     """Trả danh sách Part của con vật `loai` đang làm động tác `dong` ở giây t. base = (x, y, z) mặt đất dưới thân.
-    them: dict ghi đè tư thế (vd. dict(hy=30, mouth=1, blink=1)). anchors: dict rỗng -> nhận anchors["head"] (tâm đầu, tọa độ thế giới)."""
+    them: dict ghi đè tư thế (vd. dict(hy=30, mouth=1, blink=1)). anchors: dict rỗng -> nhận anchors["head"] (tâm đầu, tọa độ thế giới).
+    nang: độ nặng khi chạm người (0.5: con vật bị đẩy ra trước). va_cham=False: cho phép chạm (mèo ngồi trong lòng, chim đậu vai)."""
     S = dict(SPEC[loai]); S["key"] = loai
     mau = mau or S["mau"]; mau2 = mau2 if mau2 is not None else S.get("mau2")
     p = tu_the(loai, dong, t, toc)
@@ -501,4 +503,8 @@ def con_vat(loai, base, t=0.0, yaw=0.0, dong="tho", toc=1.0, co=1.0, mau=None, m
         P.rad = P.rad * co
         P.c = B + Ry @ (P.c * sq); P.R = Ry @ P.R
     if anchors is not None: anchors["head"] = B + Ry @ (Kb.head * sq)
+    tag = dict(loai="vat", nang=float(nang), yaw=float(yaw), anchors=anchors, k=co, tat=not va_cham,   # chống xuyên (va_cham.py)
+               ten=loai, dong=dong, dong_t=t, toc=toc, bay=dong in ("nhay",) or bool(S.get("chim") and dong in ("bay",)),
+               sig=(loai, tuple(int(v) for v in (mau if not isinstance(mau, str) else (0, 0, 0))), round(float(co), 2)))
+    for P in parts: P.nv = tag
     return parts

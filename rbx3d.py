@@ -600,15 +600,25 @@ def _bevel_n(p, pl, nl):
 
 
 def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=0.0, bloom=0.3,
-           sunrays=0.35, ao=0.75, vignette=0.22, grain=0.008, seed=0, shadow_res=1536, hdr=False, scale=1.0, bump=1.0):
+           sunrays=0.35, ao=0.75, vignette=0.22, grain=0.008, seed=0, shadow_res=1536, hdr=False, scale=1.0, bump=1.0, _vc=True):
     """Returns uint8 RGB (cam.h, cam.w, 3). ground=None for no ground plane.
     dof: 0 = off, 0.4..1 = Roblox DepthOfField (focus = camera target).
     scale: internal resolution (video: 0.667 -> ~2.3x faster, upscaled with Lanczos + sharpen)."""
-    global LAST_Z
+    global LAST_Z, LAST_ID
+    if _vc:                                  # chống xuyên: người/con vật không lồng nhau, không đi xuyên nhà (va_cham.py)
+        import va_cham; va_cham.sua(parts)
+        img = render(cam, lt, parts, ground, ground_color, ground_y, dof, bloom, sunrays, ao, vignette, grain, seed,
+                     shadow_res, hdr, scale, bump, _vc=False)
+        if not hdr and os.environ.get("KIEM", "1") != "0":   # luật chỉ báo lỗi (tắt khi dựng bản thật: KIEM=0)
+            import tuong_phan, kiem_hinh
+            tuong_phan.kiem(img, LAST_ID, parts)              # không trùng màu
+            kiem_hinh.kiem(img, LAST_ID, parts, cam, ground, ground_y)   # che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ
+        return img
     if scale != 1.0 and not hdr:
         small = render(cam.scaled(scale), lt, parts, ground, ground_color, ground_y, dof, bloom, sunrays, ao,
-                       vignette, 0, seed, shadow_res, False, 1.0, bump=bump)
+                       vignette, 0, seed, shadow_res, False, 1.0, bump=bump, _vc=False)
         LAST_Z = cv2.resize(LAST_Z, (cam.w, cam.h), interpolation=cv2.INTER_NEAREST)
+        LAST_ID = cv2.resize(LAST_ID.astype(np.float32), (cam.w, cam.h), interpolation=cv2.INTER_NEAREST).astype(np.int32)
         up = cv2.resize(small, (cam.w, cam.h), interpolation=cv2.INTER_LANCZOS4).astype(F)
         up = up + (up - cv2.GaussianBlur(up, (0, 0), 1.2)) * 0.45
         if grain: up += np.random.default_rng(seed).standard_normal((cam.h, cam.w)).astype(F)[..., None] * grain * 255
@@ -831,6 +841,7 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
     img *= lt.exposure
     if hdr: return img, Z, ID
     LAST_Z = np.minimum(Z, 1e4).astype(F)            # độ sâu theo máy (stud) cho hieu_ung.py che khuất hạt tuyết/mưa
+    LAST_ID = ID.copy()                              # chỉ số Part ở từng điểm ảnh (-1 trời, -2 mặt đất) cho tuong_phan.py
     return post(img, Z, ID, cam, lt, dof=dof, bloom=bloom, sunrays=sunrays, vignette=vignette, grain=grain, seed=seed)
 
 
@@ -1164,6 +1175,7 @@ def face_a(expr="smile", size=512):
 
 _FACES = {}
 LAST_Z = None
+LAST_ID = None
 _HERE = os.path.dirname(os.path.abspath(__file__))
 FACE_DIRS = [os.path.join(_HERE, "assets", "faces"), os.path.join(os.getcwd(), "assets", "faces"),
              os.path.join(os.getcwd(), "tlm", "assets", "faces")]
@@ -1475,6 +1487,7 @@ def _attach(out, parts, anchor, Rg, k):
     import copy
     for p in parts:
         q = copy.copy(p); q.c = anchor + Rg @ (np.asarray(p.c, float) * k); q.R = Rg @ p.R; q.s = p.s * k; q.rad = p.rad * k
+        q._cam = True                        # đồ cầm tay: không tính khi tìm điểm chạm đất
         out.append(q)
 
 
@@ -1487,7 +1500,8 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
               elbowL=0.0, elbowR=0.0, legL=None, legR=None, kneeL=0.0, kneeR=0.0, legL_side=0.0, legR_side=0.0,
               lean=0.0, side=0.0, twist=0.0, pitch=0.0, roll=0.0, lift=0.0, squash=1.0, breath=0.0,
               head_roll=0.0, look_at=None, eyes=(0.0, 0.0), holdL=None, holdR=None, anchors=None, grounded=False,
-              armL_twist=0.0, armR_twist=0.0):
+              armL_twist=0.0, armR_twist=0.0, tuoi=None, head_k=None, head_extra=None, body_extra=None, root_extra=None,
+              nang=1.0, va_cham=True, nv_ten=None, dong_ten=None, dong_t=None, dong_toc=1.0):
     """Roblox-style avatar with soft clothing, standing on base=(x, y, z) and facing +z (before yaw). Angles in degrees.
     outfit: tee | hoodie.   pants_style: plain | cargo.   shoe_style: sneaker | block.
     hair_style: short | messy | long | spiky | bun | bald.   hat: None | crown | cap | tophat (or (name, colour)).
@@ -1513,7 +1527,24 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
       eyes       (x, y) -1..1 liếc mắt tay (x>0 = sang phải nhân vật, y>0 = xuống)
       holdL/R    danh sách Part trong khung bàn tay (xem do_vat trong chuyen_dong.py) -> đồ vật đi theo tay
       anchors    dict rỗng truyền vào -> nhận lại tọa độ thế giới của handL, handR, head, hip, chest
-      grounded   True = tự nhấc/hạ để điểm thấp nhất chạm đất (ngồi xổm, quỳ, nằm, ngã); lift cộng thêm sau đó"""
+      grounded   True = tự nhấc/hạ để điểm thấp nhất chạm đất (ngồi xổm, quỳ, nằm, ngã); lift cộng thêm sau đó
+
+    TUỔI / CỠ:
+      tuoi       "em_be" | "tre_nho" | "tre_em" | "thieu_nien" | "nguoi_lon" | "nguoi_lon_to" (bảng TUOI): đặt luôn scale và
+                 head_k (trẻ con đầu to hơn so với thân). scale= truyền tay vẫn được ưu tiên.
+      head_k     cỡ đầu so với thân (1 = người lớn). Tóc, mũ, vương miện to theo đầu.
+    GẮN THÊM (đi theo cơ thể, không bao giờ rời ra):
+      head_extra Part định nghĩa trong khung ĐẦU (gốc = tâm đầu, chưa nhân scale, +z = mặt): tóc, mũ, kính...
+      body_extra Part trong khung THÂN (gốc = bàn chân, chưa nhân scale): khăn, tai nghe đeo cổ, túi đeo vai
+      root_extra Part trong khung GỐC (theo chân/hông, không cúi theo thân): váy, vạt áo dài, tạp dề
+    CHỐNG XUYÊN (va_cham.py, render() tự gọi):
+      nang       độ "nặng" khi hai nhân vật chạm nhau: bên nhẹ hơn bị đẩy ra (Minh = 5, người khác 1, con vật 0.5)
+      va_cham    False = cho phép chạm/xuyên (ôm, bế, cõng, ngồi lên giường...)"""
+    if tuoi is not None:
+        sk, hk_ = TUOI[tuoi]
+        if scale == 1.0: scale = sk
+        if head_k is None: head_k = hk_
+    hk = 1.0 if head_k is None else float(head_k)
     bx, by, bz = base; Ry = rot_y(rad(yaw)); k = scale
     Rroot = Ry @ rot_x(rad(pitch)) @ rot_z(rad(-roll))
     Bw = np.array([bx, by + lift * k, bz], float)
@@ -1620,7 +1651,7 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
         hand_pts["handL" if side_ < 0 else "handR"] = (g, Rg)
         if hold: _attach(out, hold, g, Rg, k)
     # ---------------- head + face
-    hc = P([0, 4.66, 0])
+    hc = P([0, 4.05 + 0.61 * hk, 0])
     hy, ht = head_yaw, head_tilt; ex, eyv = eyes
     if look_at is not None:
         hw = Bw + Rroot @ hc
@@ -1630,21 +1661,24 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
         ex = float(np.clip((yw - (hy - head_yaw)) / 20 + yw / 150, -1, 1)) if eyes == (0.0, 0.0) else ex
         eyv = float(np.clip(-pt / 45, -1, 1)) if eyes == (0.0, 0.0) else eyv
     Rh = Rt @ rot_y(rad(hy)) @ rot_x(rad(ht)) @ rot_z(rad(-head_roll))
-    def H(l): return hc + Rh @ S(l)
-    out.append(Part(hc, S([1.3, 1.26, 1.3]), skin, Rh, shape="head", decal=face(expr, face_style, talk, blink, (ex, eyv))))
+    kh = k * hk                                    # cỡ của đầu (và mọi thứ đội trên đầu)
+    def H(l): return hc + Rh @ (np.array(l, float) * kh)
+    def S(v, _k=kh): return np.array(v, float) * _k
+    head_part = Part(hc, S([1.3, 1.26, 1.3]), skin, Rh, shape="head", decal=face(expr, face_style, talk, blink, (ex, eyv)))
+    out.append(head_part)
     # ---------------- hair
     if hair_style != "bald":
         hm = "Hair"
         out.append(Part(H([0, 0.5, -0.09]), S([1.42, 0.52, 1.42]), hair, Rh, shape="head", mat=hm))
         back = {"short": (0.85, -0.02), "messy": (0.95, -0.05), "spiky": (0.85, -0.02), "long": (1.45, -0.32),
                 "bun": (0.85, -0.05)}.get(hair_style, (0.85, -0.02))
-        out.append(Part(H([0, 0.14 + back[1], -0.44]), S([1.38, back[0], 0.56]), hair, Rh, shape="rbox", rad=0.24 * k, mat=hm))
+        out.append(Part(H([0, 0.14 + back[1], -0.44]), S([1.38, back[0], 0.56]), hair, Rh, shape="rbox", rad=0.24 * kh, mat=hm))
         if hair_style in ("messy", "spiky"):
             rng = np.random.default_rng(seed)
             def spike(base_pt, dvec, ln, r1):
                 dvec = norm(dvec)
                 out.append(Part(H(np.asarray(base_pt) + dvec * (ln / 2 - r1)), S([2 * r1, ln, 2 * r1 * 0.8]), hair,
-                                Rh @ _look(dvec), shape="spike", rad=0.025 * k, mat=hm))
+                                Rh @ _look(dvec), shape="spike", rad=0.025 * kh, mat=hm))
             for i, x in enumerate(np.linspace(-0.58, 0.52, 9)):              # fringe falling over the forehead
                 spike([x, 0.66 + rng.uniform(-0.02, 0.05), 0.47], [rng.uniform(-0.45, 0.45) - 0.3 * x, -0.92, 0.38],
                       rng.uniform(0.4, 0.55), rng.uniform(0.12, 0.16))
@@ -1672,7 +1706,7 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
                 an = 2 * math.pi * j / 5 + 0.3
                 Rp = Rc @ rot_y(an)
                 out.append(Part(C([0.42 * math.sin(an), 0.3, 0.42 * math.cos(an)]), S([0.24, 0.42, 0.07]), hcol, Rp,
-                                shape="rbox", rad=0.03 * k, mat="Gold"))
+                                shape="rbox", rad=0.03 * kh, mat="Gold"))
                 out.append(Part(C([0.44 * math.sin(an), 0.56, 0.44 * math.cos(an)]), S([0.17, 0.17, 0.17]), hcol, Rc,
                                 shape="ball", mat="Gold"))
         elif hname == "tophat":
@@ -1683,13 +1717,21 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
         elif hname == "cap":
             hcol = hcol or "Bright red"
             out.append(Part(H([0, 0.52, 0]), S([1.44, 0.56, 1.44]), hcol, Rh, shape="head", mat="Cotton"))
-            out.append(Part(H([0, 0.34, 0.76]), S([1.1, 0.08, 0.7]), hcol, Rh, shape="rbox", rad=0.03 * k, mat="Cotton"))
+            out.append(Part(H([0, 0.34, 0.76]), S([1.1, 0.08, 0.7]), hcol, Rh, shape="rbox", rad=0.03 * kh, mat="Cotton"))
+    # ---------------- đồ gắn thêm: đi theo đúng khung đầu / thân / gốc (không bao giờ rời khỏi người)
+    import copy as _cp
+    for lst, Rf, place, kk in ((head_extra, Rh, lambda c: hc + Rh @ (c * kh), kh),
+                               (body_extra, Rt, lambda c: P(c), k),
+                               (root_extra, _I3, lambda c: c * k, k)):
+        for p0 in (lst or ()):
+            q_ = _cp.copy(p0); q_.c = place(np.asarray(p0.c, float)); q_.R = Rf @ p0.R; q_.s = p0.s * kk; q_.rad = p0.rad * kk
+            out.append(q_)
     # ---------------- đặt vào thế giới: xoay cả người, nhấc, co giãn
     q = float(squash); sq = np.array([1 / math.sqrt(q), q, 1 / math.sqrt(q)]) if abs(q - 1) > 1e-6 else None
     drop = 0.0
     if grounded:                                     # điểm thấp nhất (sau khi xoay cả người) chạm mặt đất base_y
         low = min(((Rroot @ ((p.corners() - 0) * (sq if sq is not None else 1)).T)[1].min()) for p in out
-                  if p.shape not in ("spike",))
+                  if p.shape not in ("spike",) and not getattr(p, "_cam", False))
         drop = -low
     Bw = Bw + np.array([0, drop, 0])
     for p in out:
@@ -1702,13 +1744,30 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
         for nm, (g, Rg) in hand_pts.items(): anchors[nm] = W_(g)
         anchors["head"] = W_(hc); anchors["hip"] = W_(H0); anchors["chest"] = W_(P([0, 3.3, 0.5]))
         anchors["R_handL"] = Rroot @ hand_pts["handL"][1]; anchors["R_handR"] = Rroot @ hand_pts["handR"][1]
+    W2 = lambda v: Bw + Rroot @ (v * (sq if sq is not None else 1))
+    def _c(c): return tuple(int(x) for x in (BC[c] if isinstance(c, str) else c))
+    tag = dict(loai="nguoi", nang=float(nang), yaw=float(yaw), anchors=anchors, k=k, tat=not va_cham,
+               cao=float(5.3 * k * (1 + 0.1 * (hk - 1))),
+               # cho các luật kiểm tra (kiem_hinh.py, lien_mach.py)
+               ten=nv_ten, dong=dong_ten, dong_t=dong_t, toc=dong_toc, dau=head_part,
+               tay={"L": W2(hand_pts["handL"][0]), "R": W2(hand_pts["handR"][0])}, cam=(holdL is not None, holdR is not None),
+               hong=W2(H0),
+               bay=bool(lift * k > 0.08 or abs(pitch) > 20 or abs(roll) > 20),
+               sig=(_c(skin), _c(shirt), _c(pants), _c(hair), hair_style, str(hat), round(float(k), 2), round(hk, 2)),
+               huong=Rroot @ Rh @ np.array([0.0, 0.0, 1.0]))
+    for p in out: p.nv = tag
     return out
+
+
+# Tuổi -> (scale, head_k). Trẻ con nhỏ hơn hẳn và đầu to hơn so với thân (dễ nhận ra là trẻ con).
+TUOI = {"em_be": (0.5, 1.35), "tre_nho": (0.6, 1.25), "tre_em": (0.7, 1.16), "thieu_nien": (0.88, 1.05),
+        "nguoi_lon": (1.0, 1.0), "nguoi_lon_to": (1.12, 1.0)}
 
 
 # Nhân vật chính cố định của kênh: hoodie đen, quần túi hộp đen, giày trắng, tóc đen rối, vương miện vàng.
 MINH = dict(skin=(234, 188, 152), outfit="hoodie", shirt=(26, 26, 30), pants=(24, 24, 28), pants_style="cargo",
             shoes=(246, 246, 246), shoe_style="block", limbs="block", hair=(24, 22, 30), hair_style="messy", hat="crown",
-            logo="M", face_style="a")
+            logo="M", face_style="a", nang=5.0, nv_ten="minh")
 
 
 def minh(base, yaw=0.0, expr="smile", **kw):
@@ -1728,30 +1787,30 @@ def tree(x, z, s=1.0, leaves="Bright green", trunk="Reddish brown", kind="round"
     return out
 
 
-def house(x, z, w=16, d=12, h=9, yaw=0.0, wall="Brick yellow", wall_mat="Brick", roof="Bright red",
+def house(x, z, w=16, d=12, h=12, yaw=0.0, wall="Brick yellow", wall_mat="Brick", roof="Bright red",
           roof_mat="Slate", trim="White", door="Reddish brown", windows=True, lit=False):
-    """Front faces +z (before yaw). Gable roof made of two WedgeParts."""
+    """Front faces +z (before yaw). Gable roof made of two WedgeParts. Cửa cao 7,4 stud, nhà cao 12 -> to hơn người."""
     R = rot_y(rad(yaw)); c0 = np.array([x, 0, z])
     def Q(l): return c0 + R @ np.array(l, float)
     out = [Part(Q([0, 0.4, 0]), (w + 0.8, 0.8, d + 0.8), "Medium stone grey", R, mat="Concrete"),
            Part(Q([0, h / 2 + 0.4, 0]), (w, h, d), wall, R, mat=wall_mat)]
-    rh = h * 0.5
+    rh = h * 0.45
     for sgn in (1, -1):
         Rr = R @ rot_y(0 if sgn > 0 else math.pi)
         out.append(Part(Q([0, h + 0.4 + rh / 2, sgn * (d / 4 + 0.25)]), (w + 1.2, rh, d / 2 + 0.5), roof, Rr, shape="wedge", mat=roof_mat))
     out.append(Part(Q([0, h + 0.4 + 0.15, 0]), (w + 1.4, 0.3, d + 1.2), trim, R, mat="SmoothPlastic"))
-    fz = d / 2
-    out.append(Part(Q([0, 3.0, fz + 0.1]), (3.0, 5.2, 0.3), trim, R))
-    out.append(Part(Q([0, 2.9, fz + 0.2]), (2.4, 4.8, 0.2), door, R, mat="WoodPlanks"))
-    out.append(Part(Q([0.8, 2.8, fz + 0.36]), (0.25, 0.25, 0.25), "Gold", R, shape="ball", mat="Metal"))
+    fz = d / 2; ch = 7.4
+    out.append(Part(Q([0, 0.8 + ch / 2 + 0.1, fz + 0.1]), (3.6, ch + 0.4, 0.3), trim, R))
+    out.append(Part(Q([0, 0.8 + ch / 2, fz + 0.2]), (3.0, ch, 0.2), door, R, mat="WoodPlanks"))
+    out.append(Part(Q([1.0, 0.8 + ch * 0.47, fz + 0.36]), (0.25, 0.25, 0.25), "Gold", R, shape="ball", mat="Metal"))
     if windows:
         glass = (255, 214, 140) if lit else (120, 160, 190)
         for wx in (-w / 2 + 3.2, w / 2 - 3.2):
-            out.append(Part(Q([wx, 5.0, fz + 0.08]), (3.4, 3.4, 0.2), trim, R))
-            out.append(Part(Q([wx, 5.0, fz + 0.18]), (2.8, 2.8, 0.1), glass, R, mat="Glass", emissive=0.9 if lit else 0.0))
-            out.append(Part(Q([wx, 5.0, fz + 0.24]), (0.15, 2.8, 0.06), trim, R))
-            out.append(Part(Q([wx, 5.0, fz + 0.24]), (2.8, 0.15, 0.06), trim, R))
-            out.append(Part(Q([wx, 3.2, fz + 0.3]), (3.8, 0.3, 0.6), trim, R))
+            out.append(Part(Q([wx, 5.4, fz + 0.08]), (3.4, 4.0, 0.2), trim, R))
+            out.append(Part(Q([wx, 5.4, fz + 0.18]), (2.8, 3.4, 0.1), glass, R, mat="Glass", emissive=0.9 if lit else 0.0))
+            out.append(Part(Q([wx, 5.4, fz + 0.24]), (0.15, 3.4, 0.06), trim, R))
+            out.append(Part(Q([wx, 5.4, fz + 0.24]), (2.8, 0.15, 0.06), trim, R))
+            out.append(Part(Q([wx, 3.3, fz + 0.3]), (3.8, 0.3, 0.6), trim, R))
     return out
 
 

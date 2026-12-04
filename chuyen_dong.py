@@ -49,7 +49,8 @@ _MAC = dict(squash=1.0, eyes=(0.0, 0.0))     # giá trị mặc định khác 0
 
 # ------------------------------------------------------------------ đồ cầm tay (khung bàn tay: -y = hướng ngón, +z = trước)
 def do_vat(ten, mau=None):
-    """Đồ vật để cầm: bua, dien_thoai, hop, co, coc, sach, kiem, gay, hoa, kem, bong_bay, tui, muong.
+    """Đồ vật để cầm: bua, dien_thoai, hop, co, coc, sach, kiem, gay, hoa, kem, bong_bay, tui, muong
+    + (dao_cu.py) tra_sua, tien, chia_khoa, cup, banh_mi, dui_ga, den_pin, o, micro, the.
     Truyền vào holdR=/holdL=. Đồ to (hop) đặt lệch sang giữa hai tay khi cầm bằng tay phải."""
     I = np.eye(3); X90 = rot_x(math.pi / 2)
     if ten == "bua":
@@ -91,6 +92,8 @@ def do_vat(ten, mau=None):
     if ten == "muong":
         return [Part((0, 0, 0.5), (0.12, 1.1, 0.12), (200, 200, 210), X90, shape="cylinder", mat="Metal"),
                 Part((0, 0, 1.1), (0.34, 0.1, 0.45), (200, 200, 210), I, shape="ball", mat="Metal")]
+    import dao_cu                                            # đồ cầm tay mới: tra_sua, tien, chia_khoa, cup, banh_mi, dui_ga, den_pin, o, micro, the
+    if ten in dao_cu.CAM_TAY: return dao_cu.cam_tay(ten, mau)
     raise KeyError(f"không có đồ vật '{ten}'")
 
 
@@ -142,26 +145,127 @@ def _dung_tho(t, toc, m):
     return dict(breath=b * m, armL=2 * b, armR=2 * b, head_tilt=-1 + 1.5 * b, armL_side=3, armR_side=3)
 
 
+# ------------------------------------------------------------------ dáng bước (bàn chân bám đất, không trượt, hông đi mượt)
+DUI, CANG, NUA_BAN = 0.76, 1.24, 0.5          # đùi (hông -> gối), cẳng (gối -> đế giày), nửa chiều dài bàn chân (stud)
+CHAN = DUI + CANG
+
+
+def _de(a, k):
+    """Đế giày so với hông khi chân ngả a độ (ra trước +) và gối gập k độ: (độ sâu xuống, độ xa ra trước)."""
+    ar, br = math.radians(a), math.radians(a - k)
+    return DUI * math.cos(ar) + CANG * math.cos(br) + NUA_BAN * abs(math.sin(br)), DUI * math.sin(ar) + CANG * math.sin(br)
+
+
+def _ik_chan(z, H, k_min=0.0):
+    """Thử vài điểm xuất phát, lấy nghiệm khớp nhất (ưu tiên gối ít co)."""
+    best = None
+    for k0 in (4.0, 22.0, 40.0):
+        a, k = _ik1(z, H, k_min, k0); d, zz = _de(a, k)
+        err = abs(d - H) + abs(zz - z)
+        key = (round(err, 3), k)
+        if best is None or key < best[0]: best = (key, a, k)
+    return best[1], best[2]
+
+
+def _ik1(z, H, k_min=0.0, k0=4.0):
+    """IK hai đoạn có tính mép đế giày: tìm góc đùi a và gối k (độ, k >= k_min) để đế giày ở xa ra trước đúng z và mép
+    thấp nhất của giày chạm đất khi hông cao H. Giải Newton 2 ẩn, bắt đầu từ chân gần thẳng; xa quá tầm thì duỗi thẳng."""
+    k = max(k_min, k0); a = math.degrees(math.asin(max(-0.99, min(0.99, z / CHAN)))) + 0.55 * k
+    for _ in range(14):
+        d0, z0 = _de(a, k)
+        f1, f2 = z0 - z, d0 - H
+        if abs(f1) < 1e-4 and abs(f2) < 1e-4: break
+        da = _de(a + 0.05, k); dk = _de(a, k + 0.05)
+        j11, j12 = (da[1] - z0) / 0.05, (dk[1] - z0) / 0.05
+        j21, j22 = (da[0] - d0) / 0.05, (dk[0] - d0) / 0.05
+        det = j11 * j22 - j12 * j21
+        if abs(det) < 1e-9: break
+        sa = (f1 * j22 - f2 * j12) / det; sk = (j11 * f2 - j21 * f1) / det
+        a -= max(-8.0, min(8.0, sa)); k -= max(-8.0, min(8.0, sk))
+        if k < k_min:                                     # chạm giới hạn gối thẳng -> chỉ giải góc đùi cho đúng z
+            k = k_min
+            for _ in range(6):
+                z0 = _de(a, k)[1]; dz = (_de(a + 0.05, k)[1] - z0) / 0.05
+                a -= (z0 - z) / max(dz, 1e-6)
+    return a, k
+
+
+def _tam_toi(z):
+    """Độ sâu xa nhất chân với tới được ở khoảng z (duỗi thẳng)."""
+    a = math.asin(max(-0.999, min(0.999, z / CHAN)))
+    return CHAN * math.cos(a) + NUA_BAN * abs(math.sin(a))
+
+
+def _buoc(t, f, A, duty, k_dat, k_nhac, m=1.0, nguoc=False, lech=0.0, bay=0.0, nhun=0.05):
+    """Chu kỳ bước hai chân lệch nửa pha, kiểu hoạt hình chuẩn:
+      - hông đi theo đường lên xuống ÊM định sẵn (đi: cao nhất giữa pha trụ; chạy: thấp nhất giữa pha trụ, cao nhất lúc bay)
+      - chân trụ: IK để đế giày nằm đúng trên đất và lùi THẲNG ĐỀU -> không trượt, không lún, không giật
+      - chân đưa: từ tư thế lúc nhấc tới tư thế lúc đặt, gối co nhanh - giữ - duỗi, luôn cao hơn mặt đất.
+    lech: tâm bước lệch ra sau (âm, độ) như người đẩy / ra trước (dương) như người kéo. Trả (pose, quãng tiến, pha trái, trái chạm, tốc độ)."""
+    A = A * m; tt = -t if nguoc else t
+    Zs = CHAN * math.sin(math.radians(A)) * 0.97; zc = CHAN * math.sin(math.radians(lech))
+    H0 = _de(lech, k_dat)[0] - 0.01
+    v = 2 * Zs * f / duty
+    tam = min(_tam_toi(zc + Zs), _tam_toi(zc - Zs)) - 0.012       # hông không cao quá tầm với lúc hai chân dang rộng nhất
+    if bay > 0: H0 = min(H0, tam + 2 * bay * (0.5 + 0.5 * math.cos(2 * TAU * duty / 2)))
+    else: nhun = max(nhun, H0 - tam)
+
+    def cao(ph):                                          # độ cao hông theo pha chân trái (2 nhịp mỗi chu kỳ)
+        x = 2 * TAU * (ph - duty / 2)
+        return H0 - bay * (1 + math.cos(x)) if bay > 0 else H0 - nhun * (0.5 - 0.5 * math.cos(x))
+
+    def tru(ph, H):                                       # chân đang trụ ở pha ph
+        z = zc + Zs * (1 - 2 * ph / duty)
+        return _ik_chan(z, min(H, _tam_toi(z) - 0.004))
+
+    pL = (f * tt) % 1.0; H = cao(pL)
+    out = {}
+    for ten, ph in (("L", pL), ("R", (pL + 0.5) % 1.0)):
+        if ph < duty:
+            a, k = tru(ph, H)
+        else:
+            u = (ph - duty) / (1 - duty)
+            a1, k1 = tru(duty - 1e-6, cao((pL + (duty - ph)) % 1.0))     # tư thế lúc nhấc
+            a0, k0 = tru(0.0, cao((pL + (1 - ph)) % 1.0))               # tư thế lúc đặt
+            e = _ez(u); a = a1 + (a0 - a1) * e
+            g = _ez(u / 0.3) if u < 0.3 else (1.0 if u < 0.72 else 1 - _ez((u - 0.72) / 0.28))
+            k = k1 + (k0 - k1) * e + k_nhac * g
+            for _ in range(30):                           # chân đưa không quẹt đất (trừ lúc sắp đặt xuống)
+                if u > 0.88 or u < 0.12 or _de(a, k)[0] < H - 0.04: break
+                k += 3.0
+        out["leg" + ten] = a; out["knee" + ten] = k
+    out.update(lift=H - CHAN, grounded=False)
+    return out, (v * t) * (-1 if nguoc else 1), pL, pL < duty, v
+
+
+def _than_buoc(pL, cL, A, vung_tay=0.9, nghieng=3.0, lac=2.5, xoay=5.0, tre=0.06):
+    """Phần thân khi bước: tay vung ngược chân (trễ pha chút cho tự nhiên), dồn trọng tâm sang chân trụ (đường cong mượt),
+    vặn vai ngược hông, đầu giữ nhìn thẳng (xoay ngược thân)."""
+    s = math.sin(TAU * (pL - tre)); s2 = math.sin(TAU * pL); c = math.cos(TAU * pL + 0.6)
+    return dict(armL=-A * vung_tay * s, armR=A * vung_tay * s, elbowL=14 + 16 * (0.5 - 0.5 * s), elbowR=14 + 16 * (0.5 + 0.5 * s),
+                twist=-xoay * s2, head_yaw=0.6 * xoay * s2, side=lac * c, head_roll=-0.5 * lac * c, lean=nghieng)
+
+
 def _di(t, toc, m):
-    f = 0.95 * toc; ph = t * f; sw = 28 * m
-    s = _s(ph); s2 = abs(_s(ph))
-    return dict(legL=sw * s, legR=-sw * s, kneeL=max(0, -s) * 35 * m + 5, kneeR=max(0, s) * 35 * m + 5,
-                armL=-sw * s * 0.9, armR=sw * s * 0.9, elbowL=12 + 10 * max(0, -s), elbowR=12 + 10 * max(0, s),
-                lift=0.07 * s2 - 0.05, twist=4 * s * m, head_yaw=-2 * s, _tien=4.2 * f * t * m)
+    p, d, pL, cL, v = _buoc(t, 1.1 * toc, 30, 0.6, 5, 42, m)
+    p.update(_than_buoc(pL, cL, 30 * m)); p["_tien"] = d
+    return p
 
 
 def _chay(t, toc, m):
-    f = 1.55 * toc; ph = t * f; s = _s(ph); s2 = abs(_s(ph))
-    return dict(legL=48 * s * m, legR=-48 * s * m, kneeL=20 + 70 * max(0, -s) * m, kneeR=20 + 70 * max(0, s) * m,
-                armL=-55 * s * m, armR=55 * s * m, elbowL=85, elbowR=85, lean=14 * m,
-                lift=0.32 * s2 - 0.1, twist=8 * s, head_tilt=-6, _tien=11.0 * f / 1.55 * t * m)
+    p, d, pL, cL, v = _buoc(t, 1.45 * toc, 40, 0.34, 30, 85, m, bay=0.13 * m)
+    q = _than_buoc(pL, cL, 42 * m, vung_tay=1.1, nghieng=13, lac=1.5, xoay=9, tre=0.04)
+    q.update(elbowL=85, elbowR=85, head_tilt=-6)
+    p.update(q); p["_tien"] = d
+    return p
 
 
-def _ron_ren(t, toc, m):            # đi rón rén
-    f = 0.6 * toc; s = _s(t * f)
-    return dict(legL=22 * s, legR=-22 * s, kneeL=25 + 25 * max(0, -s), kneeR=25 + 25 * max(0, s), lift=-0.35,
-                lean=18, armL=55, armR=55, elbowL=70, elbowR=70, armL_side=10, armR_side=10, head_tilt=-5,
-                eyes=(0.8 * _s(t * 0.35), 0.0), _tien=1.6 * f * t)
+def _ron_ren(t, toc, m):            # đi rón rén: chậm, gối co, nhón chân, nhìn ngang ngó dọc
+    p, d, pL, cL, v = _buoc(t, 0.6 * toc, 18, 0.72, 28, 30, m)
+    q = _than_buoc(pL, cL, 18, vung_tay=0.2, nghieng=18, lac=3.5, xoay=3)
+    q.update(armL=55, armR=55, elbowL=70, elbowR=70, armL_side=10, armR_side=10, head_tilt=-5, eyes=(0.8 * _s(t * 0.35), 0.0))
+    p.update(q); p["_tien"] = d
+    return p
 
 
 def _nhay_tai_cho(t, toc, m):
@@ -338,22 +442,38 @@ def _nem(t, toc, m):                 # ném (một lần 0.7 s)
                           (0.7, dict(armR=55, elbowR=10, lean=12, twist=10, legL=20, legR=-20, armL=-10))])
 
 
-def _day(t, toc, m):                 # đẩy vật nặng (lặp, đi chậm)
-    s = _s(t * 0.6 * toc)
-    return dict(armL=90, armR=90, elbowL=25, elbowR=25, lean=30, legL=30 * s - 5, legR=-30 * s - 20, kneeL=25, kneeR=25,
-                lift=-0.2, head_tilt=-15, _tien=1.2 * t * toc)
+def _day(t, toc, m):                 # đẩy vật nặng: người chúi về trước, chân sau đạp, bước ngắn chậm
+    p, d, pL, cL, v = _buoc(t, 0.5 * toc, 15, 0.75, 16, 32, m, lech=-22)
+    s = math.sin(TAU * pL)
+    # cả người là một đường chéo: chân ngả ra sau 24°, thân cúi thêm 16° -> tay đưa thẳng ra trước ngang vai
+    p.update(armL=74, armR=74, elbowL=18 + 2 * s, elbowR=18 - 2 * s, lean=16, head_tilt=-22, twist=-2 * s,
+             side=1.2 * math.cos(TAU * pL + 0.6), breath=0.6)
+    p["_tien"] = d
+    return p
 
 
-def _keo(t, toc, m):                 # kéo dây/vật lùi lại
-    s = _s(t * 0.6 * toc)
-    return dict(armL=80, armR=80, elbowL=30, elbowR=30, armL_side=-10, armR_side=-10, lean=-20, legL=25 + 10 * s, legR=-10 + 10 * s,
-                kneeL=30, kneeR=20, lift=-0.3, _tien=-0.9 * t * toc)
+def _keo(t, toc, m):                 # kéo dây/vật: ngả người ra sau, bước lùi
+    p, d, pL, cL, v = _buoc(t, 0.45 * toc, 15, 0.75, 16, 28, m, nguoc=True, lech=18)
+    s = math.sin(TAU * pL)
+    p.update(armL=96, armR=96, elbowL=20 + 2 * s, elbowR=20 - 2 * s, armL_side=-10, armR_side=-10, lean=-12, head_tilt=10,
+             twist=2 * s, breath=0.6)
+    p["_tien"] = d
+    return p
 
 
-def _be_do(t, toc, m):               # bê thùng trước bụng, có thể đi kèm
-    s = _s(t * 0.9 * toc)
-    return dict(armL=62, armR=62, elbowL=30, elbowR=30, armL_side=-4, armR_side=-4, lean=-6, holdR=do_vat("hop"),
-                legL=18 * s, legR=-18 * s, kneeL=8, kneeR=8, lift=0.04 * abs(s) - 0.04)
+def _be_do(t, toc, m):               # bê thùng trước bụng, đứng (dùng "be_do_di" để vừa bê vừa đi)
+    b = 0.5 + 0.5 * _s(t * 0.3 * toc)
+    return dict(armL=62, armR=62, elbowL=30, elbowR=30, armL_side=-4, armR_side=-4, lean=-6, holdR=do_vat("hop"), breath=0.4 + 0.4 * b,
+                kneeL=6, kneeR=6, head_tilt=-4)
+
+
+def _be_do_di(t, toc, m):            # bê thùng và đi: ngả ra sau giữ thăng bằng, bước ngắn
+    p, d, pL, cL, v = _buoc(t, 0.95 * toc, 22, 0.62, 8, 34, m)
+    s = math.sin(TAU * pL)
+    p.update(armL=62, armR=62, elbowL=30, elbowR=30, armL_side=-4, armR_side=-4, lean=-7, holdR=do_vat("hop"),
+             side=2.5 * math.cos(TAU * pL + 0.6), head_tilt=-4)
+    p["_tien"] = d
+    return p
 
 
 def _be_qua_dau(t, toc, m):
@@ -448,7 +568,7 @@ def _ngu_gat(t, toc, m):             # đứng ngủ gật
 MOTIONS = {
     # di chuyển
     "dung": (lambda t, toc, m: {}, "đứng thẳng"), "dung_tho": (_dung_tho, "đứng thở nhẹ (nền cho mọi cảnh nói)"),
-    "di": (_di, "đi bộ ~4 stud/giây"), "chay": (_chay, "chạy ~11 stud/giây"), "ron_ren": (_ron_ren, "đi rón rén"),
+    "di": (_di, "đi bộ ~3,7 stud/giây, chân bám đất"), "chay": (_chay, "chạy ~10 stud/giây, có pha bay"), "ron_ren": (_ron_ren, "đi rón rén"),
     "chay_tron": (_chay_tron, "chạy hoảng, tay vung trời"),
     "nhay_tai_cho": (_nhay_tai_cho, "nhảy tại chỗ (lặp)"), "nhay_toi": (_nhay_toi, "bật xa về trước (0.9 s)"),
     "nga_sap": (_nga_sap, "vấp ngã úp mặt (0.75 s)"), "nga_ngua": (_nga_ngua, "trượt chân ngã ngửa (0.8 s)"),
@@ -462,8 +582,9 @@ MOTIONS = {
     "lac_dau": (_lac_dau, "lắc đầu"), "gat_dau": (_gat_dau, "gật đầu"), "dang_tay": (_dang_tay, "dang rộng hai tay"),
     "gio_tay_hoi": (_gio_tay_hoi, "giơ tay xin hỏi"),
     # hành động
-    "dap_bua": (_dap_bua, "đập búa (0.8 s/nhát, cầm búa sẵn)"), "nem": (_nem, "ném (0.7 s)"), "day": (_day, "đẩy vật nặng"),
-    "keo": (_keo, "kéo lùi"), "be_do": (_be_do, "bê thùng trước bụng"), "be_qua_dau": (_be_qua_dau, "nâng vật qua đầu"),
+    "dap_bua": (_dap_bua, "đập búa (0.8 s/nhát, cầm búa sẵn)"), "nem": (_nem, "ném (0.7 s)"), "day": (_day, "đẩy vật nặng, bước chậm"),
+    "keo": (_keo, "kéo, bước lùi"), "be_do": (_be_do, "bê thùng trước bụng (đứng)"), "be_do_di": (_be_do_di, "bê thùng và đi"),
+    "be_qua_dau": (_be_qua_dau, "nâng vật qua đầu"),
     "goi_dien": (_goi_dien, "nghe điện thoại"), "xem_dien_thoai": (_xem_dien_thoai, "cúi xem điện thoại"), "an": (_an, "xúc ăn"),
     # cảm xúc
     "run_so": (_run_so, "run sợ"), "giat_minh": (_giat_minh, "giật nảy mình (0.6 s)"), "cuoi_rung_vai": (_cuoi_rung_vai, "cười rung vai"),
@@ -486,6 +607,17 @@ GOI_Y_MAT = {"nga_sap": "shocked", "nga_ngua": "shocked", "truot_chan": "scared"
              "nem": "determined", "be_do": "determined", "goi_dien": "smile", "xem_dien_thoai": "thinking", "an": "yum",
              "gat_dau": "smile", "lan": "dizzy"}
 GOI_Y_MAT.update({"chay_tron": "panic", "run_so": "terrified", "khoc": "bawling", "gian_dam_chan": "furious", "nga_sap": "dizzy"})
+
+def ngoi_len(cao_ghe, k=1.0, nen=0.0):
+    """Tư thế ngồi đặt đùi đúng lên mặt ghế cao `cao_ghe` (y mặt ghế, tính cả nền `nen` dưới chân). Dùng:
+        cd.minh_dong(B, "ngoi_ghe", t, them=cd.ngoi_len(1.99))      # ghế bando.ghe(): mặt ghế 1,99; ghe_cong_vien: 1,79
+    Ghế cao hơn chân thì chân buông lơ lửng (thật); ghế thấp thì gối co cao hơn."""
+    lift = (cao_ghe - nen) / k + 0.5 - 2.0
+    p = dict(POSE["ngoi_ghe"]); p["lift"] = lift
+    if lift < -0.75:                                   # ghế rất thấp: co gối cho bàn chân không lún đất
+        p.update(legL=100, legR=100, kneeL=120, kneeR=120)
+    return p
+
 
 # Tư thế tĩnh
 POSE = {
@@ -511,15 +643,21 @@ def dong(ten, t, toc=1.0, manh=1.0):
     return fn(max(0.0, t), toc, manh)
 
 
+def _da_di(ten, t, toc=1.0, manh=1.0):
+    """Quãng đã đi của động tác `ten` tới giây t (giữ nguyên sau khi đổi sang động tác khác -> không trôi, không giật lùi)."""
+    return float(dong(ten, t, toc, manh).get("_tien", 0.0)) if t > 0 else 0.0
+
+
 def chuyen(ten1, ten2, t, luc, dai=0.25, toc=1.0, manh=1.0):
     """Đổi từ động tác ten1 sang ten2 ở giây `luc`, trộn trong `dai` giây (ten2 bắt đầu tính giờ từ `luc`)."""
     a = dong(ten1, t, toc, manh)
     if t <= luc: return a
     b = dong(ten2, t - luc, toc, manh)
     u = _ez((t - luc) / dai)
-    if u >= 1: return b
+    if u >= 1:
+        b = dict(b); b["_tien"] = _da_di(ten1, luc, toc, manh) + b.get("_tien", 0.0); return b
     out = tron(a, b, u)
-    if "_tien" in a: out["_tien"] = a["_tien"] if "_tien" not in b else out["_tien"]
+    out["_tien"] = _da_di(ten1, luc, toc, manh) + b.get("_tien", 0.0)
     return out
 
 
@@ -532,13 +670,59 @@ def _ap(base, yaw, pose):
     return (x + math.sin(a) * tien, y, z + math.cos(a) * tien), pose
 
 
+KHONG_CHAM_DAT = {"ngoi_ghe", "ngoi_xuong"}        # tư thế tự lo độ cao (ghế) -> không tự kéo chân xuống đất
+DUNG_YEN = {"dung", "dung_tho", "vay_tay", "vay_hai_tay", "chi_tay", "chi_len", "khoanh_tay", "chong_nanh", "suy_nghi", "nhun_vai",
+            "dang_tay", "gio_tay_hoi", "goi_dien", "xem_dien_thoai", "an", "be_do", "be_qua_dau", "guc_dau", "khoc", "ngai", "gai_dau",
+            "up_mat", "cuoi_rung_vai", "cuoi_lan", "ngu_gat", "dap_bua", "vo_tay", "run_so"}
+
+
+def _nhieu(t, seed, f):
+    """Nhiễu mượt -1..1 (tổng vài sóng lệch pha) cho chuyển động nhỏ, mỗi nhân vật một seed."""
+    r = np.random.default_rng(seed); ph = r.uniform(0, TAU, 3); fr = f * np.array([1.0, 1.71, 2.93])
+    return float(np.sum(np.sin(TAU * fr * t + ph) * np.array([0.6, 0.3, 0.15])) / 1.05)
+
+
+def song_dong(pose, t, seed=0, manh=1.0):
+    """Lớp "sống": người thật không bao giờ đứng im tuyệt đối - đầu khẽ đảo, trọng tâm dồn qua lại, vai thở.
+    Cộng thêm vào tư thế (biên độ nhỏ, chậm), không đè lên các khóa mà động tác đặt lớn."""
+    p = dict(pose)
+    def cong(k, v):
+        if isinstance(p.get(k, 0.0), (int, float)) and not isinstance(p.get(k, 0.0), bool): p[k] = p.get(k, 0.0) + v
+    cong("head_yaw", 3.0 * manh * _nhieu(t, seed + 1, 0.18)); cong("head_tilt", 1.6 * manh * _nhieu(t, seed + 2, 0.23))
+    cong("head_roll", 1.2 * manh * _nhieu(t, seed + 3, 0.15)); cong("side", 1.0 * manh * _nhieu(t, seed + 4, 0.11))
+    cong("twist", 1.2 * manh * _nhieu(t, seed + 5, 0.13)); cong("armL", 1.5 * manh * _nhieu(t, seed + 6, 0.2))
+    cong("armR", 1.5 * manh * _nhieu(t, seed + 7, 0.2))
+    if "breath" not in pose: p["breath"] = 0.5 + 0.5 * math.sin(TAU * 0.27 * t + seed)
+    return p
+
+
+def _hoan_thien(pose, nm, t, seed, song):
+    """Áp chung cho mọi động tác: tự chạm đất (trừ ngồi ghế / khi tự đặt grounded=False), lớp sống động khi đứng tại chỗ."""
+    if pose.get("grounded", None) is not False and nm not in KHONG_CHAM_DAT:
+        pose["grounded"] = True
+        if isinstance(pose.get("lift"), (int, float)) and pose["lift"] < 0: pose["lift"] = 0.0     # nhún gối: đã có chạm đất lo
+    elif pose.get("grounded") is False:
+        pose.pop("grounded")                                   # dáng bước tự tính độ cao hông -> giữ nguyên lift
+    if song and nm in DUNG_YEN: pose = song_dong(pose, t, seed, song)
+    return pose
+
+
+def _seed(*a):
+    import zlib
+    return zlib.crc32(repr(a).encode()) % 10000
+
+
 def nguoi_dong(base, ten, t, yaw=0.0, toc=1.0, manh=1.0, them=None, **kw):
     """character() đang làm động tác `ten`. them: dict cộng thêm/ghi đè tư thế. kw: tham số character (màu áo, expr...)."""
     pose = chuyen(ten[0], ten[1], t, ten[2], toc=toc, manh=manh) if isinstance(ten, tuple) else dong(ten, t, toc, manh)
     if them: pose.update(them)
-    b, pose = _ap(base, yaw, pose)
     nm = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten   # đang chuyển: mặt theo động tác đang làm
+    song = kw.pop("song", 1.0)
+    pose = _hoan_thien(pose, nm, t, _seed(kw.get("nv_ten"), kw.get("shirt"), tuple(np.round(base, 1))), song)
+    b, pose = _ap(base, yaw, pose)
     if "expr" not in kw and nm in GOI_Y_MAT: kw["expr"] = GOI_Y_MAT[nm]          # không ghi expr -> mặt tự theo động tác
+    kw.setdefault("dong_ten", nm); kw.setdefault("dong_t", (t - ten[2]) if isinstance(ten, tuple) and t >= ten[2] else t)
+    kw.setdefault("dong_toc", toc)
     for k, v in kw.items():
         if k in pose and isinstance(v, (int, float)) and isinstance(pose[k], (int, float)) and k not in ("scale", "seed"):
             pose[k] = pose[k] + v; continue
@@ -558,8 +742,73 @@ def npc_dong(base, ten, t, yaw=0.0, look="hoc_sinh_nam", toc=1.0, manh=1.0, them
     from nhanvat import npc
     pose = chuyen(ten[0], ten[1], t, ten[2], toc=toc, manh=manh) if isinstance(ten, tuple) else dong(ten, t, toc, manh)
     if them: pose.update(them)
+    nm0 = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten
+    song = kw.pop("song", 1.0)
+    pose = _hoan_thien(pose, nm0, t, _seed(look if isinstance(look, str) else str(look.get("shirt")), tuple(np.round(base, 1))), song)
     b, pose = _ap(base, yaw, pose)
     nm = ten[1] if isinstance(ten, tuple) else ten
     expr = kw.pop("expr", GOI_Y_MAT.get(nm, "smile"))
+    nm = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten
+    pose.update(dong_ten=nm, dong_t=(t - ten[2]) if isinstance(ten, tuple) and t >= ten[2] else t, dong_toc=toc)
     pose.update(kw)
     return npc(b, yaw, look=look, expr=expr, **pose)
+
+
+# ------------------------------------------------------------------ âm thanh khớp hình: tìm khung va chạm của động tác
+NHIP_BUOC = {"di": 1.1, "chay": 1.45, "chay_tron": 1.45 * 1.1, "ron_ren": 0.6, "day": 0.5, "keo": 0.45, "be_do_di": 0.95}   # chu kỳ/giây
+AM_SU_KIEN = {"tiep_dat": "tiep_dat", "nga": "bet", "vo_tay": "vo_tay", "buoc": "buoc", "dap": "dam", "giat": "bat_ngo"}
+_SK = {}
+
+
+def su_kien(ten, dai=2.0, toc=1.0, fps=60):
+    """Các lúc va chạm của động tác `ten` (giây từ lúc bắt đầu động tác), đo trên chính hình nhân vật:
+    tiep_dat (chạm đất sau khi nhảy), nga (thân đập đất khi ngã), vo_tay (hai tay chạm), buoc (bước chân), dap (búa đập), giat (giật mình).
+    Trả list (giây, loại)."""
+    key = (ten, round(dai, 2), round(toc, 3), fps)
+    if key in _SK: return _SK[key]
+    from rbx3d import MINH
+    ts = np.arange(0, dai + 1e-6, 1.0 / fps); low, head, handd, handy, legL, legR, pit = [], [], [], [], [], [], []
+    for t in ts:
+        p = dong(ten, t, toc)
+        b, pose = _ap((0, 0, 0), 0.0, p)
+        an = {}
+        cfg = dict(MINH); cfg.update(pose); cfg.pop("nv_ten", None)
+        P = character(b, anchors=an, **{k: v for k, v in cfg.items() if k not in ("dong_ten", "dong_t", "dong_toc")})
+        low.append(min(float(q.corners()[:, 1].min()) for q in P if q.shape != "spike"))
+        head.append(float(an["head"][1])); handd.append(float(np.linalg.norm(an["handL"] - an["handR"])))
+        handy.append(float(min(an["handL"][1], an["handR"][1])))
+        sw = p.get("legswing", 0.0); legL.append(p.get("legL", -sw)); legR.append(p.get("legR", sw))
+        pit.append(max(abs(p.get("pitch", 0.0)), abs(p.get("roll", 0.0))))
+    low, head, handd, handy, legL, legR, pit = map(np.array, (low, head, handd, handy, legL, legR, pit))
+    ev = []
+    for i in range(1, len(ts)):
+        if low[i - 1] > 0.15 and low[i] <= 0.06 and ten not in ("nga_sap", "nga_ngua"): ev.append((ts[i], "tiep_dat"))
+    if ten in ("nga_sap", "nga_ngua"):                 # thân đập đất: lần đầu người đổ gần nằm hẳn
+        i = int(np.argmax(pit >= 84)) if (pit >= 84).any() else int(np.argmax(pit)); ev.append((ts[i], "nga"))
+    if ten in ("vo_tay",):
+        for i in range(1, len(ts) - 1):
+            if handd[i] < handd[i - 1] and handd[i] <= handd[i + 1] and handd[i] < 1.4: ev.append((ts[i], "vo_tay"))
+    if ten in NHIP_BUOC:                                 # dáng bước: chân đặt xuống đúng lúc vào pha trụ (mỗi nửa chu kỳ)
+        f_ = NHIP_BUOC[ten] * toc; n = 0
+        while n / (2 * f_) <= dai + 1e-9:
+            ev.append((n / (2 * f_), "buoc")); n += 1
+    if ten in ("dap_bua",):
+        for i in range(1, len(ts) - 1):
+            if (handy[i + 1] >= handy[i] - 0.003 and handy[max(0, i - int(0.25 * fps)):i].max() - handy[i] > 1.0
+                    and not any(lo == "dap" and ts[i] - te < 0.35 for te, lo in ev)): ev.append((ts[i], "dap"))   # búa vừa dừng sau cú bổ
+    if ten == "giat_minh": ev.append((0.05 / toc, "giat"))
+    ev = sorted(set((round(float(a), 3), b) for a, b in ev))
+    _SK[key] = ev
+    return ev
+
+
+def am_thanh(T0, ten, dai=2.0, toc=1.0, db=-6, loai=None, ten_am=None):
+    """Hiệu ứng âm thanh đặt ĐÚNG khung va chạm của động tác bắt đầu ở giây T0 trên video. Trả list (giây, tên sfx, dB)
+    cùng kiểu với at() trong epN.py:  SFX += cd.am_thanh(START[4] + 0.2, "nga_ngua", dai=1.4)
+    loai: chỉ lấy vài loại (vd. {"buoc"}); ten_am: đổi tên âm (vd. {"buoc": "chay_bo"})."""
+    out = []
+    for te, lo in su_kien(ten, dai, toc):
+        if loai and lo not in loai: continue
+        nm = (ten_am or {}).get(lo, AM_SU_KIEN[lo])
+        out.append((T0 + te, nm, db - (6 if lo == "buoc" else 0)))
+    return out

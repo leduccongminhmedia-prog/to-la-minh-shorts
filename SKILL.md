@@ -1,6 +1,6 @@
 ---
 name: "nguoi-hop-story-shorts"
-description: "Làm video Shorts dọc kể chuyện người hộp kiểu Roblox cho kênh Tớ Là Minh bằng Python: ~50 động tác, 15 con vật, máy quay theo cỡ cảnh, tuyết/mưa/nổ, giọng kể ngôi thứ nhất (miệng không nhép), nhạc Numbers, không đoạn kết."
+description: "Làm video Shorts dọc kể chuyện người hộp kiểu Roblox cho kênh Tớ Là Minh bằng Python: ~50 động tác, 15 con vật, 46 biểu cảm, nhân vật không xuyên nhau/xuyên nhà, không trùng màu với đồ vật, trẻ con thu nhỏ theo tuổi, đồ hỏng khác hẳn đồ lành, máy quay theo cỡ cảnh, giọng kể ngôi thứ nhất, nhạc Numbers, không đoạn kết."
 ---
 
 # Người hộp 3D Story Shorts
@@ -24,7 +24,13 @@ Làm việc **ngay trong thư mục `tlm`**. Sửa code thì gửi file (hoặc 
 | `rbx3d.py` | Bộ dựng 3D: hình khối, vật liệu, ánh sáng, `minh()`, `character()` (có tư thế), mặt, `zoom_blur()` |
 | `dien.py` | Chớp mắt `chop()` |
 | `ghep_giong.py` / `hoan_thien.py` / `kiem_tra.py` | Ghép giọng + phụ đề (C) / video cuối (D) / kiểm tra tự động (F) |
-| `nhanvat.py`, `bando.py` | 19 nhân vật phụ `CAST` (B6), bối cảnh + ~50 đạo cụ (B7) |
+| `nhanvat.py`, `bando.py` | 22 nhân vật phụ `CAST` (B6, có trẻ con), bối cảnh + ~50 đạo cụ, nhà đúng tỉ lệ người (B7) |
+| `va_cham.py` | **Chống xuyên**: người/con vật không lồng nhau, luôn có khe hở, không đi xuyên nhà; `render()` tự gọi (B9) |
+| `hu_hong.py` | **Bản hỏng** của mọi đạo cụ/nhà/xe, 3 mức + cảnh đang sập (B10) |
+| `kiem_hinh.py` | **Luật tự kiểm từng khung**: che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ trên hình, thương hiệu thật (B13) |
+| `lien_mach.py` | **Luật kiểm cả tập**: liền mạch qua cú cắt, nhân vật phụ giữ nguyên, âm khớp hình (B14) |
+| `dao_cu.py` | **45 đạo cụ dựng sẵn** (trong nhà, đường phố, tiền/cửa hàng, đồ ăn, trường học, kỳ ảo) + 10 đồ cầm tay mới (B12) |
+| `tuong_phan.py` | **Không trùng màu**: đo trên ảnh xem nhân vật có hòa màu với đồ vật/nền/người sát bên; `render()` tự gọi (B11) |
 | `sfx.py` | ~125 hiệu ứng tổng hợp + 127 âm thật, `sfx.mix()` (B8) |
 | `subs.py`, `hieu_ung_chu.py`, `xem_thu.py` | Phụ đề; chữ/emoji bật ra; bảng xem thử |
 | `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/` |
@@ -39,6 +45,10 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 | `assets/bang_dong_vat.jpg` | 15 con vật cạnh Minh (đúng tỉ lệ) + 12 động tác của chó |
 | `assets/bang_hieu_ung.jpg` | Mọi hiệu ứng của `hieu_ung.py` trên cùng một cảnh |
 | `assets/bang_co_canh.jpg` | 6 cỡ cảnh của `cam.py` (+ máy cao / thấp), có vạch mắt 40% và vùng phụ đề |
+| `assets/bang_dao_cu.jpg` | 45 đạo cụ của `dao_cu.py`, mỗi món cạnh Minh để thấy tỉ lệ |
+| `assets/bang_cam_tay.jpg` | Minh cầm từng đồ cầm tay (13 cũ + 10 mới) |
+| `assets/bang_tuoi.jpg` | 6 cỡ tuổi (em bé → người lớn to) đứng trước cửa nhà |
+| `assets/bang_hong.jpg` | Nhà, cửa hàng, ô tô, cây/đèn/ghế: LÀNH và HỎNG 0,3 / 0,6 / 1,0 + nhà đang sập |
 | `assets/bang_nhan_vat.jpg`, `bang_ban_do.jpg`, `bang_bieu_cam_minh.jpg`, `bang_bieu_cam_d.jpg` | Nhân vật phụ, bối cảnh, 46 biểu cảm của Minh (tên Anh / Việt), biểu cảm mặt tròn |
 
 ## BẮT BUỘC (kiểm tra trước khi giao)
@@ -52,6 +62,23 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 7. **Nhân vật chính luôn là `minh()`** (hoặc `cd.minh_dong()`), trang phục cố định: hoodie đen, quần đen túi hộp, giày trắng, tóc đen nhọn rối, vương miện vàng, tay chân khối vuông, miếng vá chữ "M". Không đổi trang phục, không logo Roblox.
 8. **Nhân vật sống**: mỗi cảnh có động tác (không đứng đơ: tối thiểu `dung_tho`); **không nhép miệng theo lời**: giọng là Minh kể chuyện ngôi thứ nhất ở ngoài khung, nên không truyền `talk`, miệng để theo biểu cảm (`expr`); mọi nhân vật `blink=dien.chop(T, seed=…)`; **biểu cảm đổi theo tình huống** (mục B2a): mỗi nhịp truyện, mỗi câu chốt, mỗi phản ứng với sự việc đều đổi mặt, không để Minh cười mỉm cả tập.
 9. **Hiệu ứng âm thanh** có trong mọi video (B8); con vật xuất hiện thì có tiếng kêu (`dv.TIENG`).
+10. **Không xuyên, đúng tỉ lệ** (B9): nhân vật không lồng vào nhau, luôn cách nhau một khe; không đi xuyên nhà, cây, xe; nhân vật luôn nhỏ hơn nhà (dùng nhà của `bando.py`, cửa 7,4 stud). Sheet có dòng "bị đẩy … stud" thì dời vị trí gốc theo số in ra.
+11. **Truyện có trẻ con** → nhân vật trẻ con phải nhỏ hẳn: `tuoi="tre_em"` / `"tre_nho"` / `"em_be"` (không chỉnh `scale` tay). Minh là trẻ con trong truyện thì `minh(..., tuoi="tre_em")`.
+12. **Hỏng phải khác hẳn lành** (B10): đồ hỏng luôn dựng bằng `hu_hong.lam_hong()`; không làm "hỏng" bằng cách chỉ đổi màu hay nghiêng nhẹ.
+13. **Tóc, mũ, phụ kiện dính vào đầu**: luôn dùng `minh()`, `npc()`, `cd.*_dong()`. Đồ tự thêm lên đầu/thân thì truyền `head_extra=` / `body_extra=` / `root_extra=` (B2), không cộng Part rời vào danh sách.
+14. **Không trùng màu** (B11): nhân vật và con vật phải tách hẳn khỏi thứ ngay sát quanh nó trên hình (bàn, quầy, tường sau lưng, cửa, người tuyết, người khác). Áo trắng/kem thì sau lưng là gỗ, gạch, màu đậm; áo đen (Minh) thì sau lưng sáng, đêm có đèn gần. Sheet báo "TRÙNG MÀU (phải sửa)" thì phải sửa trước khi dựng; "hơi trùng màu" thì xem lại khung đó.
+15. **Đạo cụ lấy từ thư viện** (B12): cần đồ vật thì tìm trong `dao_cu.py` / `bando.py` trước; chưa có thì viết thêm vào `dao_cu.py` (không dựng tạm trong `epN.py`), giữ tỉ lệ 1 m ≈ 3,1 stud.
+16. **Không che mặt** (B13): mặt Minh không bị cây, cột, người, con vật che giữa máy và mặt (báo khi che ≥ 35%).
+17. **Mặt đủ sáng** (B13): đêm, trong nhà, ngược nắng thì mặt vẫn phải rõ (đứng gần đèn, thêm `light=`, máy cùng phía nắng).
+18. **Chân chạm đất, ngồi chạm ghế** (B13): không lơ lửng, không lún (đường 0,2; vỉa hè 0,6; trong nhà 0); ngồi ghế dùng `them=cd.ngoi_len(độ cao mặt ghế)`.
+19. **Nhìn đúng chỗ**: nói chuyện thì nhìn nhau, có tiếng động / con vật chạy tới thì quay về phía đó đúng lúc, câu chốt cạn lời thì nhìn máy: `**dien.nhin(t, [(giây, điểm), …])`.
+20. **Liền mạch qua cú cắt** (B14): đồ đang cầm, đồ đã hỏng, ánh sáng, vị trí đứng giữ nguyên giữa hai cảnh liền nhau.
+21. **Tay chạm đồ thật** (B13): đẩy, kéo, cầm, gõ thì tay chạm vật (dời người sát vật hoặc `them=cd.tay_toi(điểm)`).
+22. **Nhân vật phụ giữ nguyên cả tập** (B14): cùng một người thì cùng `look`, cùng `tuoi` từ đầu tới cuối.
+23. **Không thương hiệu thật**: không logo, tên hãng, quán thật, nhân vật có bản quyền, người thật trên biển hiệu / màn hình (máy báo ngay khi tạo chữ); tự đặt tên.
+24. **Chữ trên hình đọc được**: biển, màn hình quan trọng chữ cao ≥ 30 px trên khung 1080×1920, tiếng Việt có dấu, không nằm vùng phụ đề (55–74%).
+25. **Âm khớp hình** (B14): tiếng bước chân, tiếp đất, ngã, vỗ tay, búa đập lệch khung va chạm không quá 2 khung; đặt bằng `cd.am_thanh(T0, động_tác)`.
+26. **Động tác thật**: dùng động tác của `chuyen_dong.py` (bàn chân bám đất, không trượt, không lơ lửng, có dồn trọng tâm và chuyển động nhỏ khi đứng); muốn nhân vật dịch chỗ thì dùng động tác đi/chạy/đẩy (`_tien` tự khớp bước chân), không kéo `base` trượt bằng tay khi chân đứng yên.
 
 ## Nguyên tắc
 
@@ -62,9 +89,9 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 
 1. **Kịch bản + danh sách cảnh** (A). Người dùng nói "làm luôn" thì làm luôn.
 2. Lấy repo, chép `ep_mau.py` → `epN.py`, viết cảnh mới: chọn động tác/con vật/hiệu ứng/cỡ cảnh **theo tên** từ bảng ảnh.
-3. **Xem thử** 10–20 khung: `SCALE=0.3 SRES=768 python3 epN.py sheet k:t …` — lệnh in luôn cảnh báo khung (đầu sát mép, mặt đè phụ đề). Sửa lún/lơ lửng, che mặt, cắt đầu, quay lưng, con vật che người.
+3. **Xem thử** 10–20 khung: `SCALE=0.3 SRES=768 python3 epN.py sheet k:t …` — lệnh in luôn kiểm cả tập (liền mạch, nhân vật phụ, âm khớp hình) và cảnh báo từng khung (khung, xuyên, trùng màu, che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ). Mọi dòng "phải sửa" sửa hết trước khi dựng. Sửa lún/lơ lửng, che mặt, cắt đầu, quay lưng, con vật che người, vị trí bị đẩy.
 4. **Bản xem nhanh**: `TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 epN.py render && … ghep`, gửi người dùng.
-5. **Bản thật**: `python3 epN.py render` (B1). Chạy nền, chờ bằng `sleep` ≤ 9 phút mỗi lần; bị dừng thì chạy lại, đoạn xong được giữ.
+5. **Bản thật**: `python3 epN.py render` (B1; tự tắt các luật chỉ-báo-lỗi `KIEM=0` vì đã sửa ở bước 3–4, luật chống xuyên vẫn chạy). Chạy nền, chờ bằng `sleep` ≤ 9 phút mỗi lần; bị dừng thì chạy lại, đoạn xong được giữ.
 6. **Giao bản chưa giọng** + `loi_doc.txt` (`số | giây → giây | lời`, dán trong khối code).
 7. **Người dùng gửi giọng** → `ghep_giong.py` (C) → chỉnh cảnh có câu tràn → dựng lại cảnh Minh nói với `GIONG=…` → `GIONG=… PHU_DE=… python3 epN.py ghep`.
 8. **`kiem_tra.py … --khung epN_khung.txt`** (F) + xem 5–8 khung, gửi bằng SendUserFile kèm lời đọc. Gợi ý 3 tiêu đề, mô tả, hashtag.
@@ -111,6 +138,9 @@ cam, blur = canh.voi_mo(t)          # Camera + độ nhòe giật zoom;  C.hai_n
 
 ## B2. Tư thế và biểu cảm của `character()` / `minh()`
 
+- **Tuổi / cỡ**: `tuoi=` (`em_be` 0,5 · `tre_nho` 0,6 · `tre_em` 0,7 · `thieu_nien` 0,88 · `nguoi_lon` 1 · `nguoi_lon_to` 1,12) đặt cả `scale` lẫn `head_k` (trẻ con đầu to hơn so với thân); `head_k=` chỉnh tay.
+- **Gắn thêm** (luôn đi theo người): `head_extra=[Part…]` khung đầu (gốc = tâm đầu, +z = mặt, chưa nhân scale); `body_extra=` khung thân (gốc = bàn chân); `root_extra=` khung hông/chân (váy, tạp dề).
+- **Va chạm**: `nang=` (Minh 5, người 1, con vật 0,5: bên nhẹ bị đẩy), `va_cham=False` cho phép chạm (ôm, bế, cõng, bắt tay, đi vào cửa).
 - Cũ: `armL/armR` (giơ trước), `armL_side/armR_side`, `legswing`, `head_yaw/head_tilt`, `scale`, `talk`, `blink`, `expr`.
 - **Mới** (độ): `elbowL/R` gập khuỷu; `armL/R_twist` (90 = khuỷu gập vào trong: chống nạnh, khoanh tay); `legL/R` đá chân trước/sau, `kneeL/R` gập gối, `legL/R_side`; `lean` cúi, `side` nghiêng, `twist` vặn thân; `pitch/roll` đổ cả người (nằm, ngã); `lift`, `squash` (0,8 bẹp, 1,15 vươn); `breath`; `head_roll`; **`look_at=(x, y, z)`** tự quay đầu + liếc mắt; `eyes=(x, y)`; **`holdL/holdR=cd.do_vat("bua")`**; **`grounded=True`** tự chạm đất; **`anchors={}`** nhận lại tọa độ `head`, `handL`, `handR`, `hip`, `chest` (để đặt hiệu ứng, máy quay).
 - Biểu cảm (46, xem `assets/bang_bieu_cam_minh.jpg`, tên Việt dùng được ngay): `neutral smile happy laugh smug wink surprised shocked awe scared nervous worried sad crying disappointed angry annoyed disgusted thinking idea doubt determined embarrassed sleepy` và 22 cái mới: `furious` (dien_tiet, có gân giận), `panic` (hoang), `terrified` (kinh_hai, trán tái), `dizzy` (choang, mắt xoáy), `love` (me_tit, mắt tim), `starstruck` (mat_sao), `excited` (phan_khich), `blush` (then), `awkward` (cuoi_guong), `bawling` (khoc_to), `teary` (rung_rung), `evil` (cuoi_gian), `deadpan` (can_loi), `glare` (luom), `yawn` (ngap), `hungry` (them, chảy nước miếng), `yum` (ngon, thè lưỡi), `confused` (boi_roi), `relieved` (tho_phao), `proud` (tu_hao), `pout` (doi), `sick` (met, mặt xanh). Kiểu mặt `a` (Minh, vẽ đủ cả 46), `d` mắt tròn (biểu cảm mới mượn cái gần nhất); thêm `+kinh`, `+mi`, `+ria`, `+rau`, `+ma_hong`…
@@ -154,14 +184,21 @@ P += cd.minh_dong(M0, ("dung", "nga_ngua", 0.2), t)          # đổi động t�
 P += cd.npc_dong(B, "chay", t, yaw=-90, look="co_giao")        # nhân vật phụ (CAST)
 P += cd.minh_dong(M0, "dung_tho", t, them=cd.tay_toi((0.1, 4.05, 0.75)))   # đặt tay vào điểm (chống cằm…)
 ```
-- **Di chuyển**: `dung`, `dung_tho`, `di` (~4 stud/giây, tự tiến theo `yaw`), `chay` (~11), `ron_ren`, `chay_tron`, `nhay_tai_cho`, `nhay_toi`, `nga_sap`, `nga_ngua`, `truot_chan`, `lan`, `ngoi_xuong`, `dung_day`.
+- **Di chuyển**: `dung`, `dung_tho`, `di` (~3,7 stud/giây, tự tiến theo `yaw`), `chay` (~10, có pha bật khỏi đất), `ron_ren`, `chay_tron`, `nhay_tai_cho`, `nhay_toi`, `nga_sap`, `nga_ngua`, `truot_chan`, `lan`, `ngoi_xuong`, `dung_day`.
 - **Cử chỉ**: `vay_tay`, `vay_hai_tay`, `chi_tay`, `chi_len`, `vo_tay`, `khoanh_tay`, `chong_nanh`, `cui_chao`, `up_mat`, `gai_dau`, `suy_nghi`, `nhun_vai`, `lac_dau`, `gat_dau`, `dang_tay`, `gio_tay_hoi`.
-- **Hành động**: `dap_bua`, `nem`, `day`, `keo`, `be_do`, `be_qua_dau`, `goi_dien`, `xem_dien_thoai`, `an`.
+- **Hành động**: `dap_bua`, `nem`, `day` (bước chậm, cả người nghiêng chéo), `keo` (bước lùi), `be_do` (đứng), `be_do_di` (bê và đi), `be_qua_dau`, `goi_dien`, `xem_dien_thoai`, `an`.
 - **Cảm xúc**: `run_so`, `giat_minh`, `cuoi_rung_vai`, `cuoi_lan`, `nhay_mung`, `guc_dau`, `khoc`, `gian_dam_chan`, `ngai`, `ngu_gat`.
 - **Tư thế tĩnh**: `ngoi_ghe`, `ngoi_xom`, `ngoi_bet`, `ngoi_bo_goi`, `quy`, `quy_mot_goi`, `nam_ngua`, `nam_up`, `nam_nghieng`.
 - Không truyền `expr` thì tự chọn biểu cảm hợp (`cd.GOI_Y_MAT`). Động tác một lần dài `cd.DAI[tên]` giây rồi giữ tư thế cuối. `toc=` tốc độ, `manh=` biên độ.
-- **Đồ cầm tay** `cd.do_vat(tên)`: `bua`, `dien_thoai`, `hop`, `co`, `coc`, `sach`, `kiem`, `gay`, `hoa`, `kem`, `bong_bay`, `tui`, `muong`.
+- **Đồ cầm tay** `cd.do_vat(tên)`: `bua`, `dien_thoai`, `hop`, `co`, `coc`, `sach`, `kiem`, `gay`, `hoa`, `kem`, `bong_bay`, `tui`, `muong`; mới (B12): `tra_sua`, `tien`, `chia_khoa`, `cup`, `banh_mi`, `dui_ga`, `den_pin`, `o`, `micro`, `the`. Xem `assets/bang_cam_tay.jpg`.
 - Tay Roblox ngắn: chạm cằm/miệng thì khuỷu tay phải nâng cao (bình thường, giống Roblox).
+- **Cho động tác trông thật** (tự làm trong `minh_dong` / `npc_dong`):
+  - *Dáng bước* (`_buoc`, dùng cho `di`, `chay`, `chay_tron`, `ron_ren`, `day`, `keo`, `be_do_di`): độ cao hông đi theo một đường cong trơn định sẵn (đi: nhún nhẹ hai lần mỗi chu kỳ; chạy: nảy hình sin, bay ở pha hai chân rời đất), rồi giải IK hai đoạn đùi–cẳng (Newton nhiều điểm khởi đầu, `_ik_chan`) cho chân trụ đặt đúng chỗ trên đất. Pha đưa chân nội suy từ dáng nhấc tới dáng đặt, co gối giữa chừng cho khỏi quẹt đất. Hông không bao giờ cao quá tầm với của chân. Quãng tiến `_tien` tính từ chính bước chân. Thân vặn ngược hông, tay vung ngược chân trễ pha, đầu giữ nhìn thẳng. `lech=` ngả cả hai chân (đẩy: -22, kéo: +18) để cả người thành một đường chéo.
+  - *Đo độ mượt* (gia tốc dọc của hông, p95): chạy 43 (bản cũ 1335), đẩy 2,3 (cũ 57), đi 4,7, kéo 0,8; chân trụ bám đất trong ±0,03 stud. Đổi tham số `_buoc` thì đo lại: gia tốc hông vọt lên là thấy giật ngay.
+  - *Chạm đất*: các động tác bước tự lo chân bằng IK (`grounded=False`, `lift` = hông so với đứng thẳng). Các động tác còn lại (trừ `ngoi_ghe`, `ngoi_xuong`) tự đặt `grounded=True`: điểm thấp nhất của người (không tính đồ cầm) chạm mặt đứng; `lift` dương là độ cao bay (nhảy). Tắt: `them=dict(grounded=False)`.
+  - *Tiếng bước chân* lấy theo nhịp bước `NHIP_BUOC` (mỗi lần một chân đặt xuống), nên `cd.am_thanh(...)` luôn khớp hình.
+  - *Lớp sống* (`song_dong`): khi đứng tại chỗ (đứng, vẫy, chống nạnh, nói chuyện…) đầu khẽ đảo, trọng tâm dồn qua lại, vai thở, mỗi nhân vật một nhịp riêng. `song=0` tắt, `song=0.5` nhẹ hơn.
+  - *Chuyển động tác* `("di", "dung", luc)`: quãng đã đi dừng đúng lúc đổi (không trôi tiếp, không giật lùi).
 
 ## B4. Con vật: `dong_vat.py`
 
@@ -192,10 +229,11 @@ P += npc((2, 0.2, -17), yaw=-20, look="co_giao", expr="smile", armR=60, blink=di
 P += npc(base, look=dict(CAST["hoc_sinh_nam"], shirt=(200, 60, 60), toc="xoan"))    # sửa chi tiết
 P += cd.npc_dong(B, "vo_tay", t, look="co_giao")                                    # NPC làm động tác
 ```
-- `CAST`: `hoc_sinh_nam`, `hoc_sinh_nu`, `ban_than`, `lop_truong`, `co_giao`, `thay_giao`, `bac_nong_dan`, `ba_ngoai`, `ong_ngoai`, `nha_khoa_hoc`, `bac_si`, `thi_truong`, `dj`, `doanh_nhan`, `be_gai`, `vo_si`, `dau_bep`, `cong_nhan`, `ten_trom`. Xem `assets/bang_nhan_vat.jpg`.
+- `CAST`: `hoc_sinh_nam`, `hoc_sinh_nu`, `ban_than`, `lop_truong`, `co_giao`, `thay_giao`, `bac_nong_dan`, `ba_ngoai`, `ong_ngoai`, `nha_khoa_hoc`, `bac_si`, `thi_truong`, `dj`, `doanh_nhan`, `vo_si`, `dau_bep`, `cong_nhan`, `ten_trom`; **trẻ con**: `be_gai`, `be_trai` (tre_nho), `hs_tieu_hoc_nam`, `hs_tieu_hoc_nu` (tre_em). Xem `assets/bang_nhan_vat.jpg`, `assets/bang_tuoi.jpg`.
+- Khóa `tuoi` trong `look` hoặc `npc(..., tuoi="tre_em")`. Tóc, mũ, kính, khăn, váy được gắn vào khung đầu/thân/hông nên cúi, ngã, nhảy, quay đầu, `look_at` đều không rời ra.
 - Khóa `look`: `skin, shirt, ao, sleeve, sleeves, pants, quan ("long"/"shorts"/"vay"), vay, shoes, hair, toc, mu, mu_mau, acc, phu_kien, mat, scale, chu, mau2, mau3, blouse, tap_de, outfit`.
 - `ao`: tron, so_mi, ke_ngang, cham_bi, bong_chay, cardigan, vest, blouse_lab, yem, tap_de, dong_phuc, vo_phuc, ao_bep, ao_phan_quang, hoodie_tron. `toc`: ngan, re_ngoi, xoan, xu, bob, buoc_hai_ben, duoi_ngua, bui, bui_roi, dai, dinh, troc. `mu`: mu_len, mu_noi, non_la, mu_rong_vanh, mu_bao_ho, mu_dau_bep, cap, tophat. `acc`: tai_nghe, kinh_tren_dau, kinh_bao_ho, tui_xach. `phu_kien`: khan_quang_do, day_deo_the, vong_ngoc, deo_cheo, ca_vat, no, ong_nghe, dai_vo, but.
-- Nhân vật phụ khác màu áo/tóc/kiểu mặt với Minh; giữ một kiểu mặt suốt tập. Người lớn `scale` 1.1–1.15, trẻ con 0.8–0.85.
+- Nhân vật phụ khác màu áo/tóc/kiểu mặt với Minh; giữ một kiểu mặt suốt tập. Cỡ theo tuổi bằng `tuoi=` (bảng ở B2): người lớn `nguoi_lon_to`, học sinh cùng tuổi Minh `thieu_nien`, trẻ con `tre_em`/`tre_nho`/`em_be`.
 
 ## B7. Bối cảnh `bando.py`
 
@@ -208,6 +246,8 @@ Ba bối cảnh mới, mỗi cái đi kèm ánh sáng và mặt đất riêng (n
 | `B.BIEN()` | `"Sand"` | `B.anh_sang("bien")` | (0, 0, −6), trống x −6…6 | biển + bọt sóng từ z ≈ −16, dừa, dù, khăn tắm, lâu đài cát, chòi cứu hộ, thuyền, đảo xa |
 | `B.RUNG()` | `"LeafyGrass"` | `B.anh_sang("rung")` | (0, 0, −6) trên đường mòn | cây rừng to, thông, đường mòn đất chạy sâu, nấm đỏ, khúc gỗ, sương xanh |
 | `B.PHO_DEM()` | `"Grass"` | `B.anh_sang("dem")` | như `PHO`, gần đèn x ≈ −8 hoặc 13 cho mặt sáng | phố đêm + biển neon, dây đèn, vũng nước sau mưa |
+
+**Tỉ lệ nhà**: Minh cao ~5,4 stud (6,3 kể cả vương miện). `bando.TANG = 8,5` stud mỗi tầng, `bando.CUA_CAO = 7,4` stud; cửa hàng cao 14, mái hiên ở 8–9 stud, tòa nhà công cộng 17. Nhà tự dựng thì giữ cửa ≥ 7 stud, tầng ≥ 8 stud. Nhân vật đứng sát nhà mà cao gần bằng khối nhà thì `va_cham` in cảnh báo.
 
 Khung dọc chỉ rộng khoảng ±4 stud ở khoảng cách 12 stud, nên đạo cụ muốn lọt khung phải đặt gần trục máy. Đạo cụ mới: `cay_dua`, `du_bien`, `khan_tam`, `lau_dai_cat`, `choi_cuu_ho`, `thuyen`, `da_bien`, `cay_rung`, `nam`, `khuc_go`, `duong_mon`, `bien_neon`, `day_den`, `vung_nuoc`. Lưu ý: `shape="ball"` luôn là hình cầu bán kính bằng nửa cạnh nhỏ nhất, không dẹt được; muốn tán dù hay mái vòm thì chồng các đĩa `cylinder`.
 
@@ -236,6 +276,79 @@ SFX = [at(0, 0.0, "luot"), at(2, 0.5, "giat_zoom"), at(3, 0.2, "meo", 0, 0.0, +2
 - ~1 hiệu ứng mỗi 1,5–3 giây, ở cú cắt, giật zoom, va chạm, câu chốt; −6 dB khi trùng giọng.
 - Thêm hiệu ứng tổng hợp: viết hàm trong `sfx.py`, thêm dòng `CATALOG`, `sfx.build(only=[...])`, `python3 sfx.py html`. Thêm âm thật CC0/MIT: `nhap_sfx_that.py`; không lấy file không rõ giấy phép.
 
+## B9. Không xuyên, có khoảng cách: `va_cham.py`
+
+`render()` tự sửa mọi khung trước khi vẽ (không phải gọi gì):
+- Người với người / con vật: so từng khối cùng tầm cao (tay giơ trên đầu không đụng con mèo dưới đất), chạm hoặc gần hơn `KHE` (0,35 stud) thì đẩy ra; bên nhẹ (`nang`) đi nhiều hơn, nên Minh gần như đứng yên và máy vẫn đúng khung.
+- Người với vật cố định cao ngang người (tường nhà, cây, cột đèn, ô tô, kệ sách, quầy…): chỉ người bị đẩy ra. Mặt đất, vỉa hè, bậc, mặt ghế, mặt bàn, tấm mỏng không chắn, nên vẫn đứng/ngồi lên được. Lún sâu quá 2,5 stud thì không đẩy mà báo (thường là cố ý).
+- `anchors` (đầu, tay) dời theo, nên dấu `!`, nước mắt, máy bám đầu vẫn đúng.
+- Cố ý chạm: `va_cham=False` ở nhân vật đó (ôm, bế, cõng, bắt tay, đi vào cửa nhà, mèo ngồi trong lòng). Tắt hẳn: `VA_CHAM=0`.
+- Bị đẩy là dấu hiệu đặt sai: sheet in `bị đẩy X stud … nên dời vị trí gốc ra (x=…, z=…)` → sửa vị trí trong `epN.py` cho hết cảnh báo (tránh nhân vật trượt nhẹ giữa các khung).
+- Hai người nói chuyện: cách nhau ≥ 3,5 stud (tay buông); một người vung tay/động tác rộng: ≥ 4,5 stud; con vật cạnh người: ≥ 2,5 stud.
+
+## B10. Hỏng và lành: `hu_hong.py`
+
+```python
+import hu_hong as HH
+NHA = B.nha_ong(0, -20)                         # bản lành
+NHA_HONG = HH.lam_hong(NHA, muc=1.0, seed=3)    # bản hỏng, dựng một lần ở mức module
+P += HH.lam_hong(NHA, muc=1.0, seed=3, tien=u)  # đang sập: u 0 -> 1 trong ~0,8 giây (+ hu.no, hu.khoi_bui, rung, sfx "no")
+```
+- `muc`: 0,3 nứt (khe nứt, kính vỡ đen có mảnh nhọn, đèn tắt, đồ lệch) · 0,6 hư nặng (lỗ thủng, mái sụt, đồ rơi, gạch vụn) · 1,0 đổ nát (nửa trên sập, mái gãy, cháy xém, đống vụn lớn). Dùng được cho mọi list Part: nhà, cửa hàng, ô tô, cây, đèn, ghế, đồ cầm tay.
+- Cùng `seed` thì cùng kiểu vỡ qua mọi cảnh. Bản lành và bản hỏng của cùng một vật phải đi đúng cảnh (trước/sau biến cố); xem `assets/bang_hong.jpg`.
+- Hỏng trong truyện thì có thêm âm `vo_kinh`, `roi`, `no` và khói bụi.
+
+## B11. Không trùng màu: `tuong_phan.py`
+
+`render()` tự đo mỗi khung: lấy viền của từng nhân vật/con vật trên ảnh, so màu với vòng điểm ảnh ngay bên ngoài (đồ vật, tường, trời, người khác) theo độ chênh ΔE. Mặt đất, sàn, vỉa hè dưới chân không tính.
+- ≥ 33% viền hòa màu → `TRÙNG MÀU (phải sửa)`; 22–33% → `hơi trùng màu (nên xem lại)`. Dòng báo có màu nhân vật, màu vật bị trùng, loại vật và nên làm sáng hay tối nó.
+- Sửa theo thứ tự: (1) đổi màu đồ vật/tường (không đổi trang phục cố định của Minh): `tuong_phan.doi_mau(P, (cũ), (mới))` hoặc tham số màu của `bando` (`toa_nha(trim=, bac=)`, `phong(tuong=)`…); (2) đổi màu áo/tóc/mũ nhân vật phụ (`look=dict(CAST[…], shirt=…)`); (3) đổi góc máy/dời nhân vật để sau lưng là nền khác màu.
+- Khi chọn màu bối cảnh: đầu bếp, bác sĩ, học sinh áo trắng → quầy, tường, bậc, cột màu đậm hoặc có sắc (gỗ, gạch, vàng); Minh áo đen → tường sáng, đêm thì đứng gần đèn; hai nhân vật đứng sát không cùng màu áo; con vật khác màu nền (mèo trắng không ngồi trên tuyết trắng sát máy); mặt kính, mặt đá sáng ngay sau vai thì thêm viền/nắp gỗ sẫm.
+- Đã chỉnh sẵn: `TIEM_BANH` (tường gạch nung, mặt quầy đá sẫm, kính ám, nắp gỗ), `TRUONG_HOC` (cột vàng, bậc sẫm cho học sinh áo trắng). Tắt: `TUONG_PHAN=0`.
+
+## B12. Đạo cụ dựng sẵn: `dao_cu.py`
+
+```python
+import dao_cu as DC
+P += DC.tivi(0, -9, bat=True, man="tin_tuc", chu="TIN NÓNG")   # mọi hàm: (x, z, yaw=0, y=0, s=1, ...), mặt trước +z
+P += DC.lay("ruong_bau", 3, -6, yaw=-20, mo=70)                 # gọi theo tên
+P += DC.tra_sua(0.5, -6, y=2.73)                                # đồ nhỏ đặt lên bàn: y = mặt bàn (ban_an cao 2,73)
+```
+- **Trong nhà**: `sofa`, `tivi` (`bat`, `man`=troi/tin_tuc/game/xanh, `chu`), `tu_lanh`, `bep`, `ban_an`, `den_ban` (sáng thật), `quat` (`quay`=góc cánh theo t), `laptop` (`mo`, `man`), `tu_quan_ao` (`mo`), `cua_ra_vao` (`mo`, `tuong`), `bon_cau`, `dong_ho_bao_thuc` (`reng`), `cay_noel`.
+- **Đường phố**: `xe_may`, `xe_dap`, `den_giao_thong` (`den`=do/vang/xanh/tat), `bien_bao` (`chu`, `hinh`=tron/vuong/tam_giac), `tram_xe_buyt`, `atm`, `cot_dien`, `xe_day_hang`, `xe_banh_mi` (`ten`).
+- **Tiền, cửa hàng**: `quay_thu_ngan`, `ke_hang`, `tien_giay` (`kieu`=xap/dong/rai), `bao_tien`, `ruong_bau` (`mo`, vàng ngọc phát sáng), `ket_sat` (`mo`), `hop_qua`.
+- **Đồ ăn** (đặt lên bàn): `tra_sua`, `bat_pho`, `banh_kem` (`nen`, `chay`), `pizza`, `ga_ran`, `banh_mi`.
+- **Trường, thể thao**: `cap_sach`, `chong_sach`, `bong_da` (`lan`), `cup_vang` (`chu`).
+- **Kỳ ảo, cú lật**: `cong_dich_chuyen` (`quay`), `ufo` (`y`=độ cao, `tia`), `robot` (`vay`), `den_than` (`khoi`), `qua_cau_pha_le`, `ten_lua` (`lua`).
+- Tham số động (`quay`, `reng`, `mo`, `lan`) truyền theo `t` để vật chuyển động (quạt quay `quay=900*t`, rương mở dần `mo=min(80, 160*t)`).
+- Tỉ lệ thật: 1 m ≈ 3,1 stud; đồ ăn, tiền, cúp to hơn đời thật một chút để đọc được trên điện thoại. Mọi đạo cụ dùng được với `hu_hong.lam_hong()`, bị `va_cham` chặn đi xuyên, và được `tuong_phan` kiểm tra trùng màu.
+- Món cần mà chưa có: viết thêm hàm cùng kiểu (lớp `_K` trong `dao_cu.py`), thêm vào `DANH_SACH`, chạy `python3 xem_thu.py dao_cu` để cập nhật bảng ảnh.
+
+## B13. Luật tự kiểm từng khung: `kiem_hinh.py` (render tự gọi, chỉ báo)
+
+| Luật | Báo khi | Sửa |
+|---|---|---|
+| CHE MẶT | ≥ 35% mặt Minh (≥ 50% người khác) bị vật/người/con vật khác che | dời vật che, đổi `goc`, nâng máy |
+| MẶT TỐI | độ sáng mặt < 30/100 | đứng gần đèn, Part `light=`, máy cùng phía nắng, `exposure` |
+| CHÂN ĐẤT | chân lơ lửng / lún > 0,3 stud so với mặt đứng (bỏ qua lúc nhảy, ngã, nằm) | sửa y gốc, `grounded=True` |
+| NGỒI GHẾ | đang `ngoi_ghe` mà đùi cách mặt ghế > 0,3 hoặc không có ghế | `them=cd.ngoi_len(cao_ghe)` (ghế `bando.ghe` 1,99; `ghe_cong_vien` 1,79) |
+| TAY CHẠM | `day`/`keo` mà tay cách vật > 0,6 stud | dời người sát vật, `cd.tay_toi()` |
+| CHỮ TRÊN HÌNH | chữ đọc được nằm vùng phụ đề; chữ ở giữa khung, gần máy mà cao < 14 px | nâng/dời biển, cận hơn, biển to hơn |
+| THƯƠNG HIỆU THẬT | chữ biển/màn hình có tên hãng, quán, game, nhân vật, ngân hàng thật (`kiem_hinh.THUONG_HIEU`) | tự đặt tên |
+
+Tắt cả nhóm: `KIEM=0` (epN.py render tự đặt khi dựng bản thật). Đo trên khung thật: các luật tốn ~0,02 giây/khung (không đáng kể).
+
+## B14. Luật kiểm cả tập: `lien_mach.py` (sheet / render / `python3 epN.py lien_mach`)
+
+- **Liền mạch** qua mỗi cú cắt: đồ đang cầm tự mất / tự có; đồ đã hỏng (`hu_hong`) tự lành; ánh sáng đổi ngày ↔ đêm; nhân vật nhảy chỗ > 3 stud trong cùng bối cảnh (trừ đang đi/chạy).
+- **Nhân vật phụ**: cùng tên CAST mà khác áo/tóc/mũ/cỡ giữa các cảnh → phải sửa. Hai người khác nhau dùng chung CAST thì đặt `look=dict(CAST[...], ten="ban_2")`.
+- **Âm khớp hình**: `cd.su_kien(động_tác)` đo trên chính hình nhân vật lúc tiếp đất, thân đập đất khi ngã, hai tay chạm khi vỗ, bước chân, búa dừng sau cú bổ, giật mình. SFX tên `tiep_dat`, `nhun`, `bet`, `roi`, `vo_tay`, `buoc`, `chay_bo`, `dam`, `bat_ngo` lệch > 2 khung → báo giây đúng; ngã / tiếp đất / búa không có âm → nhắc thêm. Đặt tự động:
+```python
+SFX += cd.am_thanh(START[4] + 0.2, "nga_ngua", dai=1.4)            # "bet" đúng khung thân chạm đất
+SFX += cd.am_thanh(START[0], "di", dai=1.6, ten_am={"buoc": "buoc"})  # tiếng từng bước chân
+```
+- **Nhìn đúng chỗ**: `**dien.nhin(t, [(0, dau_meo), (0.9, cam.pos)])` (điểm cố định, hàm t → điểm, hoặc None), đầu quay mượt 0,25 giây.
+
 ## C. Ghép giọng: `ghep_giong.py`
 
 ```
@@ -253,7 +366,7 @@ python3 ghep_giong.py --giong giong.mp3 --loi loi_doc.txt --ra out [--dai <giây
 ```
 python3 kiem_tra.py epN_video.mp4 --phu_de out/subs.json --giong out/voice_final.wav --dai <giây> --khung epN_khung.txt
 ```
-Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luật phụ đề, phụ đề ↔ tiếng nói, **khung hình** (đầu sát mép, mặt đè phụ đề). Rồi tự xem 5–8 khung: Minh đúng trang phục, có động tác, biểu cảm đúng lời, miệng không nhép theo giọng kể, chân chạm đất, con vật không che mặt, đủ sáng; câu đầu đúng mở đầu; không đoạn kết.
+Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luật phụ đề, phụ đề ↔ tiếng nói, **khung hình** (đầu sát mép, mặt đè phụ đề). Rồi tự xem 5–8 khung (và hết cảnh báo "TRÙNG MÀU (phải sửa)"): Minh đúng trang phục, có động tác, biểu cảm đúng lời, miệng không nhép theo giọng kể, chân chạm đất, con vật không che mặt, đủ sáng; câu đầu đúng mở đầu; không đoạn kết.
 
 Lỗi đã gặp:
 - Hai nhân vật ±1,5 với máy gần → một người ra khỏi khung → ±2,2, khung rộng hơn (`span`) hoặc `C.hai_nguoi()`.
@@ -267,6 +380,17 @@ Lỗi đã gặp:
 - `spike` thấp hơn bán kính đáy hiện sai → dùng `cylinder` chồng tầng (cây thông tuyết).
 - Khói nổ che kín khung → giảm cỡ, đặt xa máy.
 - Phụ đề bị cắt cụt khi câu kéo sang cảnh sau → `SB.build(lines, [])`. Phụ đề tách từ ghép → ngắt bằng `/`; từ khóa đánh dấu riêng `*bánh* *mì*`.
+- Tóc, mũ nhân vật phụ bay khỏi đầu khi cúi/ngã/nhảy/`look_at` → đã sửa: dựng trong khung đầu và gắn qua `head_extra`. Đồ tự thêm lên đầu cũng phải đi qua `head_extra`.
+- Hai nhân vật lồng vào nhau, đi xuyên tường → đã sửa bằng `va_cham.py`; còn cảnh báo "bị đẩy" thì dời vị trí gốc.
+- Nhân vật cao hơn cửa, đầu xuyên mái hiên → nhà đã nâng tỉ lệ (tầng 8,5, cửa 7,4). Trẻ con gần bằng người lớn → dùng `tuoi=`.
+- Đồ "hỏng" trông như đồ lành (chỉ đổi màu) → luôn dùng `hu_hong.lam_hong()`.
+- Quầy tiệm bánh cao che kín người đứng sau → đã hạ quầy ngang hông.
+- Thân đầu bếp áo trắng hòa làm một với quầy đá trắng, tường kem → đổi màu bối cảnh; nay `tuong_phan.py` tự báo trùng màu.
+- Đồ cầm tay dựng theo trục y của bàn tay thì nằm ngang khi tay cầm đưa ra trước → dựng trong khung "đứng" rồi xoay X90 (xem `dao_cu.cam_tay()`).
+- Ghế `bando.ghe` cao 1,99 mà tư thế `ngoi_ghe` mặc định chỉ hợp ghế ~0,8 → người lún vào ghế; dùng `cd.ngoi_len()`.
+- Đặt tiếng "bet" bằng mắt lệch 100 ms so với lúc thân chạm đất → dùng `cd.am_thanh()`.
+- Đi/chạy trượt như trên băng, chân lơ lửng hoặc lún khi bước, đẩy thùng mà chân đung đưa tại chỗ, người đứng im như tượng → đã sửa (dáng bước bám đất, tự chạm đất, lớp sống). Xem `assets/bang_chuyen_dong.jpg`.
+- Chạy và đẩy giật giật vì hông bị kéo lên xuống theo điểm thấp nhất của chân, đổi chân là nhảy cao độ → đã sửa: hông đi theo đường cong trơn, chân giải IK. Hàm IK chân tên `_ik_chan`, không đặt trùng `_ik` (IK tay của `tay_toi`).
 - Decal trên mặt nằm ngang không hiện → xoay tấm bằng `bando.UP`. Thiếu hàm bị `hasattr`/try che đi → luôn xem contact sheet sau mỗi lần sửa.
 
 ## Ghi chú môi trường
