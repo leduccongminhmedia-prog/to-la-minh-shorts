@@ -33,7 +33,7 @@ Làm việc **ngay trong thư mục `tlm`**. Sửa code thì gửi file (hoặc 
 | `tuong_phan.py` | **Không trùng màu**: đo trên ảnh xem nhân vật có hòa màu với đồ vật/nền/người sát bên; `render()` tự gọi (B11) |
 | `sfx.py` | ~125 hiệu ứng tổng hợp + 127 âm thật, `sfx.mix()` (B8) |
 | `subs.py`, `hieu_ung_chu.py`, `xem_thu.py` | Phụ đề; chữ/emoji bật ra; bảng xem thử |
-| `giangho/` | **4 nhân vật giang hồ mạng** dựng sẵn (Huấn Hoa Hồng, Khá Bảnh, Phú Lê, Trường con Nam Định): xăm quấn kín tay, vòng cổ, trang sức 3D, tiểu sử có nguồn (B6b) |
+| `giangho/` | **4 nhân vật giang hồ mô phỏng** dựng sẵn (Huấn, Khá, Phú, Trường): xăm quấn kín tay, vòng cổ, trang sức 3D, tiểu sử có nguồn (B6b) |
 | `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/` |
 
 Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `assets/sfx_that/` khi repo công khai và tự quyết giữ; không nhắc lại. Không đưa giọng chưa đăng, mật khẩu, khóa API lên repo.
@@ -247,7 +247,7 @@ P += G.nv_dong("kha_banh", B, "chong_nanh", t, yaw=20, expr="smug")   # động 
 P += G.nv("pho_le", B, vong_co=False)                                # bỏ vòng cổ; G.vong_co("pho_le") = chỉ vòng cổ
 ```
 - Xem trước khi chọn: `giangho/assets/bang_bien_the.jpg` (biến thể trang phục), `bang_dong_tac.jpg`, `bang_xam.jpg` (xăm 4 phía), `bang_phu_kien.jpg` (vòng cổ, cận mặt). Danh sách biến thể: `G.DANH_SACH`.
-- **Đọc `giangho/tieu_su/<tên>.md` trước khi viết lời.** Chỉ dùng chi tiết có trong đó. Vụ chưa có bản án (Huấn Hoa Hồng, Phú Lê 2026) thì nói "bị khởi tố", không nói như đã kết tội. Mức án của Trường con chưa xác minh: không nêu.
+- **Đọc `giangho/tieu_su/<tên>.md` trước khi viết lời.** Chỉ dùng chi tiết có trong đó.
 - Mặt giữ mặt hộp; không đặt tên thật, ảnh thật lên biển hiệu, màn hình (luật 23). Cùng một người thì cùng `bien_the` cả tập (luật 22).
 - Tay phải của nhân vật nằm bên trái màn hình khi quay mặt vào máy (Huấn: tay phải 7 bông hồng, tay trái một mảng ở bắp tay).
 - Đạo cụ đi kèm: `D.xap_tien`, `D.ban_go`, `D.ghe_da` (ngồi: `them=cd.ngoi_len(1.99)`), `D.xe_tai`.
