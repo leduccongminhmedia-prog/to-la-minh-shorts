@@ -33,6 +33,7 @@ Làm việc **ngay trong thư mục `tlm`**. Sửa code thì gửi file (hoặc 
 | `tuong_phan.py` | **Không trùng màu**: đo trên ảnh xem nhân vật có hòa màu với đồ vật/nền/người sát bên; `render()` tự gọi (B11) |
 | `sfx.py` | ~125 hiệu ứng tổng hợp + 127 âm thật, `sfx.mix()` (B8) |
 | `subs.py`, `hieu_ung_chu.py`, `xem_thu.py` | Phụ đề; chữ/emoji bật ra; bảng xem thử |
+| `giangho/` | **4 nhân vật giang hồ mạng** dựng sẵn (Huấn Hoa Hồng, Khá Bảnh, Phú Lê, Trường con Nam Định): xăm quấn kín tay, vòng cổ, trang sức 3D, tiểu sử có nguồn (B6b) |
 | `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/` |
 
 Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `assets/sfx_that/` khi repo công khai và tự quyết giữ; không nhắc lại. Không đưa giọng chưa đăng, mật khẩu, khóa API lên repo.
@@ -234,6 +235,22 @@ P += cd.npc_dong(B, "vo_tay", t, look="co_giao")                                
 - Khóa `look`: `skin, shirt, ao, sleeve, sleeves, pants, quan ("long"/"shorts"/"vay"), vay, shoes, hair, toc, mu, mu_mau, acc, phu_kien, mat, scale, chu, mau2, mau3, blouse, tap_de, outfit`.
 - `ao`: tron, so_mi, ke_ngang, cham_bi, bong_chay, cardigan, vest, blouse_lab, yem, tap_de, dong_phuc, vo_phuc, ao_bep, ao_phan_quang, hoodie_tron. `toc`: ngan, re_ngoi, xoan, xu, bob, buoc_hai_ben, duoi_ngua, bui, bui_roi, dai, dinh, troc. `mu`: mu_len, mu_noi, non_la, mu_rong_vanh, mu_bao_ho, mu_dau_bep, cap, tophat. `acc`: tai_nghe, kinh_tren_dau, kinh_bao_ho, tui_xach. `phu_kien`: khan_quang_do, day_deo_the, vong_ngoc, deo_cheo, ca_vat, no, ong_nghe, dai_vo, but.
 - Nhân vật phụ khác màu áo/tóc/kiểu mặt với Minh; giữ một kiểu mặt suốt tập. Cỡ theo tuổi bằng `tuoi=` (bảng ở B2): người lớn `nguoi_lon_to`, học sinh cùng tuổi Minh `thieu_nien`, trẻ con `tre_em`/`tre_nho`/`em_be`.
+
+## B6b. Chủ đề giang hồ: `giangho/`
+
+Truyện có giang hồ, giang hồ mạng, đại ca, xăm trổ, dây chuyền vàng… thì **dùng model có sẵn**, không tự dựng nhân vật giang hồ mới:
+```python
+import sys; sys.path.insert(0, "giangho")
+import giangho as G, dao_cu_gh as D
+P += G.nv("pho_le", (2, 0.2, -16), yaw=-20)                          # huan_hoa_hong | kha_banh | pho_le | truong_con
+P += G.nv_dong("kha_banh", B, "chong_nanh", t, yaw=20, expr="smug")   # động tác của chuyen_dong.py
+P += G.nv("pho_le", B, vong_co=False)                                # bỏ vòng cổ; G.vong_co("pho_le") = chỉ vòng cổ
+```
+- Xem trước khi chọn: `giangho/assets/bang_bien_the.jpg` (biến thể trang phục), `bang_dong_tac.jpg`, `bang_xam.jpg` (xăm 4 phía), `bang_phu_kien.jpg` (vòng cổ, cận mặt). Danh sách biến thể: `G.DANH_SACH`.
+- **Đọc `giangho/tieu_su/<tên>.md` trước khi viết lời.** Chỉ dùng chi tiết có trong đó. Vụ chưa có bản án (Huấn Hoa Hồng, Phú Lê 2026) thì nói "bị khởi tố", không nói như đã kết tội. Mức án của Trường con chưa xác minh: không nêu.
+- Mặt giữ mặt hộp; không đặt tên thật, ảnh thật lên biển hiệu, màn hình (luật 23). Cùng một người thì cùng `bien_the` cả tập (luật 22).
+- Tay phải của nhân vật nằm bên trái màn hình khi quay mặt vào máy (Huấn: tay phải 7 bông hồng, tay trái một mảng ở bắp tay).
+- Đạo cụ đi kèm: `D.xap_tien`, `D.ban_go`, `D.ghe_da` (ngồi: `them=cd.ngoi_len(1.99)`), `D.xe_tai`.
 
 ## B7. Bối cảnh `bando.py`
 
