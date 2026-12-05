@@ -8,10 +8,9 @@
 | `xam.py` | Vẽ hình xăm (hồng, mẫu đơn, cá chép, đại bàng, mây, sóng, vạch gió, nền mực xám) và họa tiết áo, quần |
 | `dao_cu_gh.py` | `xap_tien`, `ghe_da`, `ban_go`, `xe_tai` |
 | `tao_sheet.py` | Vẽ lại bảng tra: `bang`, `bien_the`, `mat`, `dong_tac`, `xam`, `phu_kien`, `demo`, `anh` |
-| `tieu_su/*.md` | Tiểu sử có nguồn + đặc điểm nhận dạng đã dựng |
+| `tieu_su/*.md` | có đặc điểm nhận dạng đã dựng |
 | `assets/bang_*.jpg`, `assets/demo_4_nguoi.jpg` | Bảng tra: turnaround, biến thể, biểu cảm, động tác, xăm 4 phía, phụ kiện, đạo cụ, cảnh demo |
 | `assets/anh/` | Ảnh rời: nhân vật × biến thể × 4 góc |
-| `assets/tham_chieu/` | Ảnh tham chiếu bạn gửi |
 
 ## Dùng nhanh (trong epN.py ở gốc repo)
 ```python
@@ -32,4 +31,4 @@ P += D.ghe_da(14, -4, -25) + G.nv_dong("pho_le", (14, 0, -4), "ngoi_ghe", t, yaw
 ## Nguyên tắc
 - Mặt là mặt hộp Roblox. Nhận ra nhân vật qua tóc, kính, xăm, trang sức, trang phục. Tên lấy theo tên thư mục bạn đặt.
 - Áo không in chữ nhãn hàng (luật 23 của skill).
-- Chỉ nói những gì có trong `tieu_su/`. Vụ Huấn Hoa Hồng và Phú Lê (8/2026) đang điều tra, chưa có bản án.
+- Chỉ nói những gì có trong `tieu_su/`.
