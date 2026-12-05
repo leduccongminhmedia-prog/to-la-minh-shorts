@@ -221,7 +221,7 @@ def ngoi_sao(L, x, y, r, w=None):
 
 # ============================================================ dải tay của từng nhân vật
 def _tay_huan_phai(L):
-    """Tay phải Huấn: kín tay, đúng 7 bông hồng đỏ (mặt trước 3, mặt ngoài 2, mặt sau 1, mặt trong 1),
+    """Tay phải Huấn Hoa Hòe: kín tay, đúng 7 bông hồng đỏ (mặt trước 3, mặt ngoài 2, mặt sau 1, mặt trong 1),
     nền khói đen xám + lá; phần dưới tay áo (vai) chỉ có khói + lá."""
     s = L.s; rose = [(0.3, 0.98, 0.17), (0.7, 1.18, 0.17), (0.34, 1.4, 0.16),          # mặt trước (cột 0)
                      (3.35, 1.1, 0.18), (3.65, 1.5, 0.18),                               # mặt ngoài (cột 3, x < 0)
@@ -235,7 +235,7 @@ def _tay_huan_phai(L):
 
 
 def _tay_huan_trai(L):
-    """Tay trái Huấn: chỉ một mảng nhỏ ở bắp tay sát vai (ngôi sao + khói), mặt ngoài (cột 1) lấn sang mặt trước;
+    """Tay trái Huấn Hoa Hòe: chỉ một mảng nhỏ ở bắp tay sát vai (ngôi sao + khói), mặt ngoài (cột 1) lấn sang mặt trước;
     áo cộc tay thì lộ ra một chút dưới mép tay áo."""
     s = L.s
     khoi(L, s(1.25), s(0.78), s(0.24), 150, 8, seed=4)
@@ -275,10 +275,10 @@ def _tay_truong(L, seed=0, nua=False):
 
 
 TAY = {
-    ("huan_hoa_hong", "phai"): _tay_huan_phai, ("huan_hoa_hong", "trai"): _tay_huan_trai,
-    ("kha_banh", "phai"): lambda L: _tay_kha(L, (230, 104, 34)), ("kha_banh", "trai"): lambda L: _tay_kha(L, None),
-    ("pho_le", "phai"): lambda L: _tay_pho(L, 0), ("pho_le", "trai"): lambda L: _tay_pho(L, 40),
-    ("truong_con", "phai"): lambda L: _tay_truong(L, 0), ("truong_con", "trai"): lambda L: _tay_truong(L, 9),
+    ("nhan_vat_01.md", "phai"): _tay_huan_phai, ("nhan_vat_01.md", "trai"): _tay_huan_trai,
+    ("nhan_vat_02.md", "phai"): lambda L: _tay_kha(L, (230, 104, 34)), ("nhan_vat_02.md", "trai"): lambda L: _tay_kha(L, None),
+    ("nhan_vat_03.md", "phai"): lambda L: _tay_pho(L, 0), ("nhan_vat_03.md", "trai"): lambda L: _tay_pho(L, 40),
+    ("nhan_vat_04.md", "phai"): lambda L: _tay_truong(L, 0), ("nhan_vat_04.md", "trai"): lambda L: _tay_truong(L, 9),
 }
 
 
@@ -337,7 +337,7 @@ def _long_vu(L, x, y, dai, goc, rong, dam, lw):
 
 
 def nguc_dai_bang(da):
-    """Ngực Khá Bảnh: đại bàng giang cánh kín ngực tới vai (đen xám): 3 tầng lông cánh, thân lông vảy,
+    """Ngực Khá Quá Nhỉ: đại bàng giang cánh kín ngực tới vai (đen xám): 3 tầng lông cánh, thân lông vảy,
     đầu nhìn nghiêng mỏ vàng, móng quắp; hai rắn cuộn dưới ngực."""
     L = Lop(2, 2, quan=False); s = L.s; lw = max(2, int(s(0.01)))
     cx, cy = s(1.0), s(0.55)
@@ -400,7 +400,7 @@ def that_lung(img, mau, khoa="vuong"):
 
 
 def ao_dai_bang_trang():
-    """Áo thun trắng Huấn (ảnh mới): vệt cọ đỏ mận tỏa từ cổ ra vai, đầu đại bàng vàng đen ở ngực. Không in chữ."""
+    """Áo thun trắng Huấn Hoa Hòe (ảnh mới): vệt cọ đỏ mận tỏa từ cổ ra vai, đầu đại bàng vàng đen ở ngực. Không in chữ."""
     W = H = 2 * PX; im = Image.new("RGBA", (W * SS, H * SS), (244, 244, 241, 255)); d = ImageDraw.Draw(im); s = lambda v: v * PX * SS
     rng = np.random.default_rng(7); mr = (110, 28, 36)
     for i in range(26):                                   # vệt cọ
@@ -457,7 +457,7 @@ def ao_v_trang():
 
 
 def ao_tank_da(da):
-    """Áo ba lỗ da bóng đen Phú Lê, khoét nách sâu lộ da xăm màu ở ngực/vai; thắt lưng khóa vàng to."""
+    """Áo ba lỗ da bóng đen Phú Loe, khoét nách sâu lộ da xăm màu ở ngực/vai; thắt lưng khóa vàng to."""
     W = H = 2 * PX
     L = Lop(2, 2, quan=False); _tay_pho(L, 77)
     im = L.ghep(da); d = ImageDraw.Draw(im)

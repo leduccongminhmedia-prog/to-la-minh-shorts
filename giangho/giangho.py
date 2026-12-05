@@ -2,11 +2,11 @@
 
 Đặt thư mục `giangho/` trong repo (cạnh rbx3d.py). Dùng:
     import giangho as G
-    P += G.nv("pho_le", (0, 0, -10), yaw=15)                                  # mặc định bien_the đầu tiên
-    P += G.nv("huan_hoa_hong", base, bien_the="ao_dai_bang_trang", expr="happy", armR=40)
-    P += G.nv_dong("kha_banh", base, "chong_nanh", t, yaw=-20)                # động tác của chuyen_dong.py
-    P += G.nv("pho_le", base, vong_co=False)                                  # bỏ vòng cổ
-    P += G.vong_co("pho_le")                                                  # chỉ riêng vòng cổ (khung thân, gốc = bàn chân)
+    P += G.nv("nhan_vat_03.md", (0, 0, -10), yaw=15)                                  # mặc định bien_the đầu tiên
+    P += G.nv("nhan_vat_01.md", base, bien_the="ao_dai_bang_trang", expr="happy", armR=40)
+    P += G.nv_dong("nhan_vat_02.md", base, "chong_nanh", t, yaw=-20)                # động tác của chuyen_dong.py
+    P += G.nv("nhan_vat_03.md", base, vong_co=False)                                  # bỏ vòng cổ
+    P += G.vong_co("nhan_vat_03.md")                                                  # chỉ riêng vòng cổ (khung thân, gốc = bàn chân)
 
 TAY PHẢI / TRÁI là tay thật của nhân vật: tay phải nằm bên TRÁI màn hình khi nhân vật quay mặt vào máy
 (trong rbx3d đó là cánh tay armL, x < 0). Hình xăm là dải 4 mặt quấn quanh tay (xam.py), dán lên mặt trước của khối tay
@@ -68,8 +68,8 @@ _LO = _lo_mat_xich()
 
 def day_chuyen(kieu="curb", day=0.14, dai=1.0, mau=VANG, mau2=BAC, rong=0.6):
     """Dây chuyền thành từng mắt xích rời (khung thân). kieu:
-       curb  - mắt dẹt xen mắt dựng, có lỗ (Khá, Trường)        dan  - đốt vàng to xen khâu bạc (Phú Lê)
-       thung - dây thừng xoắn bản to (Huấn)"""
+       curb  - mắt dẹt xen mắt dựng, có lỗ (Khá Quá Nhỉ, Trường Nhỏ)        dan  - đốt vàng to xen khâu bạc (Phú Loe)
+       thung - dây thừng xoắn bản to (Huấn Hoa Hòe)"""
     path = _duong_co(dai, rong); seg = np.linalg.norm(np.diff(path, axis=0), axis=1); cum = np.concatenate([[0], np.cumsum(seg)])
     out = []; L = day * (1.75 if kieu != "thung" else 1.15); gap = L * (1.04 if kieu != "thung" else 0.86)
     s, i = 0.0, 0
@@ -92,7 +92,7 @@ def day_chuyen(kieu="curb", day=0.14, dai=1.0, mau=VANG, mau2=BAC, rong=0.6):
 
 
 def mat_dai_bang(diem, rong=1.25, mau=VANG):
-    """Mặt dây đại bàng giang cánh (Phú Lê): đầu mỏ quặp mắt ruby, ức vảy, hai cánh dựng xòe hình chữ V
+    """Mặt dây đại bàng giang cánh (Phú Loe): đầu mỏ quặp mắt ruby, ức vảy, hai cánh dựng xòe hình chữ V
     (lớp lông phủ + 7 lông bay xếp sát thành mảng), đuôi xòe, hai móng quắp viên ruby."""
     x0, y0, z0 = diem; z0 += 0.14; out = []; k = rong
     def B(c, sz, col=mau, R=None, **kw): out.append(Part((x0 + c[0] * k, y0 + c[1] * k, z0 + c[2] * k), np.array(sz) * k, col, R, mat=kw.pop("mat", "Gold"), **kw))
@@ -119,7 +119,7 @@ def mat_dai_bang(diem, rong=1.25, mau=VANG):
 
 
 def mat_dong_xu(diem, r=0.5, mau=VANG):
-    """Mặt dây đồng xu tròn bản to (Huấn): đĩa, viền hạt, đĩa trong nổi, hoa hồng nổi ở tâm."""
+    """Mặt dây đồng xu tròn bản to (Huấn Hoa Hòe): đĩa, viền hạt, đĩa trong nổi, hoa hồng nổi ở tâm."""
     x0, y0, z0 = diem; c = np.array([x0, y0 - r - 0.04, z0 + 0.08]); Rf = rot_x(rad(90)); out = []
     out.append(Part(c + [0, r + 0.02, 0], (0.08, 0.14, 0.08), mau, shape="cylinder", mat="Gold"))
     out.append(Part(c, (2 * r, 0.1, 2 * r), _sh(mau, 0.9), Rf, shape="cylinder", mat="Gold"))
@@ -140,10 +140,10 @@ def mat_the(diem, mau=VANG):
 
 
 VONG_CO = {
-    "huan_hoa_hong": dict(kieu="thung", day=0.16, dai=0.82, mat=lambda p: mat_dong_xu(p, 0.34)),
-    "kha_banh": dict(kieu="curb", day=0.1, dai=0.95, mat=None),
-    "pho_le": dict(kieu="dan", day=0.24, dai=0.95, mat=lambda p: mat_dai_bang(p, 1.3)),
-    "truong_con": dict(kieu="curb", day=0.12, dai=1.45, mat=lambda p: mat_the(p)),
+    "nhan_vat_01.md": dict(kieu="thung", day=0.16, dai=0.82, mat=lambda p: mat_dong_xu(p, 0.34)),
+    "nhan_vat_02.md": dict(kieu="curb", day=0.1, dai=0.95, mat=None),
+    "nhan_vat_03.md": dict(kieu="dan", day=0.24, dai=0.95, mat=lambda p: mat_dai_bang(p, 1.3)),
+    "nhan_vat_04.md": dict(kieu="curb", day=0.12, dai=1.45, mat=lambda p: mat_the(p)),
 }
 
 
@@ -157,7 +157,7 @@ def vong_co(ma, cfg=None):
 
 # =================================================================== phụ kiện đầu (khung đầu: tâm đầu ở gốc, mặt +z 0.65)
 def kinh_khong_vien():
-    """Kính râm không gọng (Phú Lê): hai tròng đen bóng hơi xếch, cầu bạc mảnh, càng mảnh."""
+    """Kính râm không gọng (Phú Loe): hai tròng đen bóng hơi xếch, cầu bạc mảnh, càng mảnh."""
     out = []
     for s in (-1, 1):
         out.append(Part((s * 0.24, 0.1, 0.68), (0.4, 0.22, 0.04), (12, 12, 14), rot_z(rad(-s * 6)), shape="rbox", rad=0.08, mat="SmoothPlastic"))
@@ -250,19 +250,19 @@ def _ts_vong(mau=VANG, y=-1.66, day=0.1, mat="Gold"):
 
 
 TRANG_SUC = {   # (tay phải, tay trái)
-    "huan_hoa_hong": (_ts_dong_ho(BAC, BAC, (34, 44, 64), -1.68) + _ts_nhan([(-0.24, (30, 30, 30)), (0.02, None), (0.26, (200, 30, 40))]),
+    "nhan_vat_01.md": (_ts_dong_ho(BAC, BAC, (34, 44, 64), -1.68) + _ts_nhan([(-0.24, (30, 30, 30)), (0.02, None), (0.26, (200, 30, 40))]),
                       _ts_nhan([(0.1, None)])),
-    "kha_banh": (_ts_vong(VANG, -1.62, 0.08), _ts_dong_ho(VANG_HONG, VANG_HONG, (236, 230, 220), -1.62)),
-    "pho_le": (_ts_vong(VANG, -1.56, 0.16) + _ts_vong(VANG, -1.72, 0.1) + _ts_nhan([(-0.24, None), (0.0, (200, 30, 40)), (0.24, None)]),
+    "nhan_vat_02.md": (_ts_vong(VANG, -1.62, 0.08), _ts_dong_ho(VANG_HONG, VANG_HONG, (236, 230, 220), -1.62)),
+    "nhan_vat_03.md": (_ts_vong(VANG, -1.56, 0.16) + _ts_vong(VANG, -1.72, 0.1) + _ts_nhan([(-0.24, None), (0.0, (200, 30, 40)), (0.24, None)]),
                _ts_dong_ho(VANG, VANG, (30, 30, 34), -1.6) + _ts_nhan([(-0.12, None), (0.16, (20, 20, 24))])),
-    "truong_con": (_ts_vong(VANG, -1.58, 0.12) + _ts_vong((30, 30, 32), -1.7, 0.07, "Rubber") + _ts_nhan([(-0.2, (16, 16, 18)), (0.14, (240, 244, 250))]),
+    "nhan_vat_04.md": (_ts_vong(VANG, -1.58, 0.12) + _ts_vong((30, 30, 32), -1.7, 0.07, "Rubber") + _ts_nhan([(-0.2, (16, 16, 18)), (0.14, (240, 244, 250))]),
                    _ts_dong_ho((70, 48, 34), BAC, (240, 240, 236), -1.6) + _ts_nhan([(0.05, (16, 16, 18))])),
 }
 
 
 # =================================================================== hồ sơ
 NHAN_VAT = {
-    "huan_hoa_hong": dict(ten="Bùi Xuân Huấn", biet_danh="Huấn Hoa Hồng", skin=(228, 188, 154), mat="d", expr="happy", toc=toc_huan,
+    "nhan_vat_01.md": dict(ten="Huấn Hoa Hòe", biet_danh="Huấn Hoa Hòe", slug="huan_hoa_hoe", skin=(228, 188, 154), mat="d", expr="happy", toc=toc_huan,
         kinh=None, tai=None, shoes=(30, 30, 34), scale=1.0, bien_the={
         "ao_dai_bang_trang": dict(ao="dai_bang_trang", tay_ao=("trang_vet_do", (244, 244, 241)), het_ao=0.8, quan="dui_jeans",
             mo_ta="Áo thun trắng vệt cọ đỏ mận + đầu đại bàng, quần đùi jeans, dây thừng vàng bản to + mặt đồng xu, đồng hồ bạc tay phải, nhẫn to."),
@@ -271,21 +271,21 @@ NHAN_VAT = {
         "ao_v_trang": dict(ao="v_trang", tay_ao=("v_trang", (244, 244, 242)), het_ao=1.58, quan="den_dai", expr="neutral", vong_co=False,
             mo_ta="Áo khoác trắng in chữ V đen, cổ trong nhiều màu, mặt nghiêm (ảnh hồ sơ)."),
     }),
-    "kha_banh": dict(ten="Ngô Bá Khá", biet_danh="Khá Bảnh", skin=(224, 184, 150), mat="d", expr="smug", toc=toc_kha,
+    "nhan_vat_02.md": dict(ten="Khá Quá Nhỉ", biet_danh="Khá Quá Nhỉ", slug="kha_qua_nhi", skin=(224, 184, 150), mat="d", expr="smug", toc=toc_kha,
         kinh=None, tai=dict(ben=(1,)), shoes=(244, 244, 244), scale=0.98, bien_the={
         "coi_tran": dict(ao="nguc_xam", quan="jeans_dai",
             mo_ta="Cởi trần, ngực xăm đại bàng giang cánh, hai tay xăm kín (tay phải cá chép cam, tay trái đen xám), xích vàng mảnh, khóa thắt lưng vàng tròn, vòng vàng tay phải, đồng hồ vàng hồng tay trái."),
         "ao_thun_kem": dict(ao="tee_v_kem", tay_ao=("tron", (238, 234, 204)), het_ao=0.8, quan="jeans_dai",
             mo_ta="Áo thun cổ V kem, hai tay xăm lộ dưới tay áo (quán bar)."),
     }),
-    "pho_le": dict(ten="Lê Văn Phú", biet_danh="Phú Lê", skin=(230, 194, 162), mat="d", expr="smug", toc=None,
+    "nhan_vat_03.md": dict(ten="Phú Loe", biet_danh="Phú Loe", slug="phu_loe", skin=(230, 194, 162), mat="d", expr="smug", toc=None,
         kinh=kinh_khong_vien, tai=dict(kim_cuong=True), shoes=(16, 16, 18), scale=1.02, bien_the={
         "ba_lo_den": dict(ao="tank", quan="da_canh",
             mo_ta="Ba lỗ da bóng đen lộ ngực xăm màu, quần da thêu cánh vàng, xích đốt vàng-bạc + đại bàng vàng mắt ruby, kính không gọng, khuyên kim cương, vòng + nhẫn + đồng hồ vàng."),
         "tee_dai_bang": dict(ao="tee_eagle", tay_ao=("tron", (20, 20, 24)), het_ao=0.8, quan="da_canh",
             mo_ta="Áo thun đen in đại bàng vàng (ảnh ngồi ghế da)."),
     }),
-    "truong_con": dict(ten="Trịnh Xuân Trường", biet_danh="Trường 'con' Nam Định", skin=(208, 164, 128), mat="d", expr="smug", toc=toc_truong,
+    "nhan_vat_04.md": dict(ten="Trường Nhỏ", biet_danh="Trường Nhỏ", slug="truong_nho", skin=(208, 164, 128), mat="d", expr="smug", toc=toc_truong,
         kinh=kinh_phi_cong, tai=dict(kim_cuong=True), shoes=(240, 240, 240), scale=1.02, ria=True, bien_the={
         "ao_trang_non_den": dict(ao="tee_trang", tay_ao=("tron", (245, 245, 242)), het_ao=0.8, quan="jeans_dai", non=(26, 26, 30),
             mo_ta="Áo thun trắng hình mắt, nón đen, kính phi công gọng vàng, ria mỏng, xích dài + mặt thẻ, nhẫn đá đen, đồng hồ dây da."),
@@ -294,7 +294,7 @@ NHAN_VAT = {
     }),
 }
 MAC_DINH = {k: next(iter(v["bien_the"])) for k, v in NHAN_VAT.items()}
-DANH_SACH = {k: dict(ten=v["ten"], biet_danh=v["biet_danh"], bien_the={b: d["mo_ta"] for b, d in v["bien_the"].items()}) for k, v in NHAN_VAT.items()}
+DANH_SACH = {k: dict(ten=v["ten"], biet_danh=v["biet_danh"], slug=v["slug"], bien_the={b: d["mo_ta"] for b, d in v["bien_the"].items()}) for k, v in NHAN_VAT.items()}
 _SHIRT = {"dai_bang_trang": (244, 244, 241), "lua_den": (26, 27, 32), "v_trang": (244, 244, 242), "tee_v_kem": (238, 234, 204),
           "tee_eagle": (20, 20, 24), "tee_trang": (245, 245, 242), "tee_do": (200, 36, 40), "tank": (20, 20, 24)}
 
@@ -361,7 +361,7 @@ R3._limb = _spy_limb
 
 
 def nv(ma, base, yaw=0.0, bien_the=None, expr=None, vong_co=True, **pose):
-    """Một nhân vật giang hồ. ma: huan_hoa_hong | kha_banh | pho_le | truong_con. bien_the: G.DANH_SACH[ma]['bien_the'].
+    """Một nhân vật giang hồ. ma: nhan_vat_01.md | nhan_vat_02.md | nhan_vat_03.md | nhan_vat_04.md. bien_the: G.DANH_SACH[ma]['bien_the'].
     vong_co=False bỏ vòng cổ. pose: mọi tham số diễn của character() (armL, armR, elbowR, lean, look_at, holdR...)."""
     L0 = NHAN_VAT[ma]; bien_the = bien_the or MAC_DINH[ma]
     L = dict(L0); L.update(L0["bien_the"][bien_the]); da = L["skin"]
@@ -396,7 +396,7 @@ vong_co_fn = vong_co
 
 
 def nv_dong(ma, base, ten, t, yaw=0.0, bien_the=None, toc=1.0, manh=1.0, them=None, expr=None, **kw):
-    """Như chuyen_dong.npc_dong cho nhân vật giang hồ: G.nv_dong("pho_le", B, "vay_tay", t, yaw=20)."""
+    """Như chuyen_dong.npc_dong cho nhân vật giang hồ: G.nv_dong("nhan_vat_03.md", B, "vay_tay", t, yaw=20)."""
     import chuyen_dong as cd
     pose = cd.chuyen(ten[0], ten[1], t, ten[2], toc=toc, manh=manh) if isinstance(ten, tuple) else cd.dong(ten, t, toc, manh)
     if them: pose.update(them)

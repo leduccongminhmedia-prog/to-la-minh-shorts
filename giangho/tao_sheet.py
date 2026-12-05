@@ -2,7 +2,7 @@
     python3 tao_sheet.py bang      -> bang_giangho.jpg (4 nhân vật x 4 góc: trước, chéo, ngang, sau)
     python3 tao_sheet.py bien_the  -> bang_bien_the.jpg (mọi biến thể trang phục, nhìn chéo)
     python3 tao_sheet.py mat       -> bang_bieu_cam.jpg (6 biểu cảm mỗi nhân vật)
-    python3 tao_sheet.py anh       -> anh/<ma>_<bien_the>_<goc>.png (ảnh rời)
+    python3 tao_sheet.py anh       -> anh/<slug>_<bien_the>_<goc>.png (slug theo tiểu sử) (ảnh rời)
     python3 tao_sheet.py dong_tac  -> bang_dong_tac.jpg (6 động tác mỗi nhân vật)
     python3 tao_sheet.py dao_cu    -> bang_dao_cu_gh.jpg (xấp tiền, ghế da, bàn gỗ, xe tải)
     python3 tao_sheet.py xam       -> bang_xam.jpg (cận hai tay mỗi người từ 4 phía)
@@ -61,7 +61,7 @@ def mat():
     tiles = []
     for ma in G.NHAN_VAT:
         for e in ("smug", "happy", "angry", "surprised", "crying", "deadpan"):
-            t = chup(ma, None, 12, e); ghi(t, f"{ma} {e}"); tiles.append(t)
+            t = chup(ma, None, 12, e); ghi(t, f"{G.NHAN_VAT[ma]['slug']} {e}"); tiles.append(t)
     luoi(tiles, 6, 340, 450, "bang_bieu_cam.jpg")
 
 
@@ -70,7 +70,7 @@ def anh():
     for ma, v in G.NHAN_VAT.items():
         for bt in v["bien_the"]:
             for g, yw in GOC.items():
-                chup(ma, bt, yw, w=480, h=640).save(os.path.join(OUT, f"{ma}_{bt}_{g}.png"))
+                chup(ma, bt, yw, w=480, h=640).save(os.path.join(OUT, f"{v['slug']}_{bt}_{g}.png"))
     print("xong anh/")
 
 
@@ -137,12 +137,12 @@ def demo():
     import chuyen_dong as cd, dao_cu_gh as D
     P = [Part((0, -0.5, 0), (80, 1, 80), (150, 152, 150), mat="Concrete"), Part((0, 9, -12), (80, 26, 1), (118, 122, 130), mat="Concrete")]
     P += minh((-12.5, 0, 0), yaw=25, expr="smile")
-    P += G.nv("kha_banh", (-7, 0, 0), yaw=15, armR=40)
-    P += G.nv("truong_con", (7.5, 0, 0), yaw=-18)
+    P += G.nv("nhan_vat_02.md", (-7, 0, 0), yaw=15, armR=40)
+    P += G.nv("nhan_vat_04.md", (7.5, 0, 0), yaw=-18)
     P += D.ban_go(0, -3.5, 0) + D.xap_tien(0.2, -3.5, 10, y=2.64)
-    P += G.nv("huan_hoa_hong", (0, 0, -6.2), yaw=0, bien_the="ao_hoa_van", expr="laugh")
+    P += G.nv("nhan_vat_01.md", (0, 0, -6.2), yaw=0, bien_the="ao_hoa_van", expr="laugh")
     P += D.ghe_da(14, -4, -25)
-    P += G.nv_dong("pho_le", (14, 0, -4), "ngoi_ghe", 0.8, yaw=-25, bien_the="tee_dai_bang", them=cd.ngoi_len(1.99))
+    P += G.nv_dong("nhan_vat_03.md", (14, 0, -4), "ngoi_ghe", 0.8, yaw=-25, bien_the="tee_dai_bang", them=cd.ngoi_len(1.99))
     im = render(Camera((0.5, 5.2, 36), (0.5, 3.0, -2), fov=36, w=1920, h=1080), Lighting("day"), P, ground="Concrete", scale=SC, shadow_res=SR)
     Image.fromarray(im).save(os.path.join(ASSETS, "demo_4_nguoi.jpg"), quality=90); print("-> assets/demo_4_nguoi.jpg")
 
