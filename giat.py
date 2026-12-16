@@ -15,7 +15,8 @@ import numpy as np
 NGUONG = 110.0          # stud/giây²: đi, chạy, trộn động tác êm đều dưới ~70; bật/khựng cái rụp thường 150-1500
 TI_LE = 4.0             # phải cao gấp chừng này so với trung vị các khung xung quanh
 DOT_NGOT = {"giat_minh", "nhay_tai_cho", "nhay_toi", "nhay_mung", "nga_sap", "nga_ngua", "lan", "gian_dam_chan", "dap_bua", "nem",
-            "truot_chan", "dung_day", "lao_toi", "run_so", "an", "nhay", "so", "giat_tai"}   # (con vật: nhay, so, giat_tai)
+            "truot_chan", "dung_day", "lao_toi", "run_so", "an", "nhay", "so", "giat_tai",
+            "di_giat"}   # (con vật: nhay, so, giat_tai; quái vật búp bê: di_giat khựng từng nhịp là cố ý)
 
 
 def _diem(parts):

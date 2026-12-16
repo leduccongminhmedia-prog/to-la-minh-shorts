@@ -63,7 +63,7 @@ Lựa chọn lưu ở `che_do.txt` (không đưa lên repo, nên lần lấy rep
 | `sfx.py` | ~125 hiệu ứng tổng hợp + 127 âm thật, `sfx.mix()` (B8) |
 | `subs.py`, `hieu_ung_chu.py`, `xem_thu.py` | Phụ đề; chữ/emoji bật ra; bảng xem thử |
 | `giangho/` | **4 nhân vật giang hồ mạng** dựng sẵn (Huấn Hoa Hòe, Khá Quá Nhỉ, Phú Loe, Trường Nhỏ; tên hư cấu): xăm quấn kín tay, vòng cổ, trang sức 3D, tiểu sử từng người (B6b) |
-| `quai_vat.py` | **Quái vật từ mô hình 3D thật** (`assets/quai_vat/*.glb`): `ke_bat_song`, `smiler`; khung xương theo khúc, 10 động tác (mục B15) |
+| `quai_vat.py` | **Quái vật từ mô hình 3D thật** (`assets/quai_vat/*.glb`): `ke_bat_song`, `smiler`, `poppy`; khung xương theo khúc, 13 động tác (mục B15) |
 | `luoi.py`, `luoi_c.c` | Vẽ lưới tam giác (`shape="mesh"`) cho mô hình .glb, có texture theo UV; C tự biên dịch lần đầu (cần gcc) |
 | `mo_hinh.py` | Nạp mô hình .glb tĩnh (bối cảnh, đồ vật) thành Part lưới có texture; `bando.BACKROOMS()` dùng nó |
 | `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/`, `quai_vat/` (mô hình .glb + ảnh 6 góc) |
@@ -412,10 +412,11 @@ P += qv.quai_vat("smiler", (-3, 0, -14), yaw=15, dong="nghieng_dau", t=T)       
 P += qv.quai_vat("ke_bat_song", (5, 0, -15), yaw=-20, dong="gio_vuot", t=T - START[3])  # giơ 4 tay vuốt
 an = {}; P += qv.quai_vat("smiler", B, yaw=180, dong="di", t=T, anchors=an)             # đi tới (tự tiến theo t)
 ```
-- **Có sẵn**: `ke_bat_song` (Kẻ Bắt Sóng / Backrooms Signal: đầu tivi mắt đỏ, 4 tay vuốt, cao 9 stud), `smiler` (đầu hộp đen cười nhe răng, cao 8,6 stud). Cao hơn Minh (~5,4) cho đáng sợ; đổi bằng `cao=`.
-- **Động tác** (`qv.DONG_TAC`): `dung`, `tho_manh`, `nghieng_dau`, `nhin_trom` (ló người ra từ sau cột/cửa), `di`, `chay` (tự tiến; `tien=False` để đứng tại chỗ), `gio_vuot`, `lao_toi`, `ru_tay`, `cui_xuong`. Lúc nào cũng có lớp sống (thở, đầu lắc nhẹ, móng co giật). Chỉnh thêm từng khớp: `khop={"Head": (rx, ry, rz)}` (độ; tên khớp: Torso, Head, Left/Right Leg, Shin, Foot, Arm, Forearm, Hand; Kẻ Bắt Sóng có Upper/Lower Arm).
+- **Có sẵn**: `ke_bat_song` (Kẻ Bắt Sóng / Backrooms Signal: đầu tivi mắt đỏ, 4 tay vuốt, cao 9 stud), `smiler` (đầu hộp đen cười nhe răng, cao 8,6 stud), `poppy` (Poppy Creepy: búp bê sứ lên dây cót, mũ hoa anh túc đỏ, mắt đỏ phát sáng, miệng răng cưa, tay móng vuốt, cao 9,1 stud; chìa cót sau lưng luôn tự quay). Cao hơn Minh (~5,4) cho đáng sợ; đổi bằng `cao=`.
+- **Động tác** (`qv.DONG_TAC`): `dung`, `tho_manh`, `nghieng_dau`, `nhin_trom` (ló người ra từ sau cột/cửa), `di`, `chay` (tự tiến; `tien=False` để đứng tại chỗ), `gio_vuot`, `lao_toi`, `ru_tay`, `cui_xuong`, `di_giat` (đi kiểu búp bê: khựng từng nhịp, đầu giật lệch; tự tiến), `quay_dau` (thân đứng im, đầu từ từ xoay ngược ra sau), `het_day_cot` (hết dây cót: chìa quay chậm dần, gục đầu, đứng im). Hợp nhất cho `poppy` nhưng quái vật nào cũng dùng được. Lúc nào cũng có lớp sống (thở, đầu lắc nhẹ, móng co giật). Chỉnh thêm từng khớp: `khop={"Head": (rx, ry, rz)}` (độ; tên khớp: Torso, Head, Left/Right Leg, Shin, Foot, Arm, Forearm, Hand; Kẻ Bắt Sóng có Upper/Lower Arm; Poppy có thêm Skirt, Key).
 - **Điểm neo** (`anchors={}`): `dau`, `mat` (giữa mắt / màn hình: máy quay nhìn vào, đặt hiệu ứng), `hong`, `nguc`, `tayL`, `tayR`, `chan`.
-- Mắt Smiler, răng, màn hình tivi, đèn ngực tự phát sáng: đêm vẫn thấy rõ. `mat_sang=0` tắt, `>1` sáng hơn (nhá mắt).
+- Mắt Smiler, răng, màn hình tivi, đèn ngực, mắt và viên đá ngực của Poppy tự phát sáng: đêm vẫn thấy rõ. `mat_sang=0` tắt, `>1` sáng hơn (nhá mắt).
+- **Cảnh tắt đèn**: `bando.BACKROOMS(tat="het")` + `bando.anh_sang("backrooms_toi")`: phòng chìm tối, chỉ còn mắt, răng, mặt sứ quái vật hiện ra.
 - Quái vật có nhãn `nv` (loai `quai_vat`) nên chống xuyên, liền mạch vẫn chạy; không có mặt kiểu người nên luật che mặt/mặt tối bỏ qua.
 - **Kinh dị không máu me**: dọa bằng ló ra, nghiêng đầu, mắt sáng trong tối, lao tới rồi cắt cảnh. Quái vật không chạm vào người, không có cảnh bị thương.
 - Thêm mô hình mới: đặt `assets/quai_vat/<tên>.glb` (mỗi khúc một nút có khớp, đặt tên kiểu Roblox: Head, Torso, Left Arm…, mặt trước +z) rồi thêm một dòng vào `QUAI_VAT` (tên, cao, nang, vị trí mắt) và vật liệu mới vào `VAT_LIEU`. Bảng xem: `python3 quai_vat.py assets/bang_quai_vat.jpg`.

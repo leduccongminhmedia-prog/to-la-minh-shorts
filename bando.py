@@ -789,7 +789,7 @@ def _chop(ten, t, nhanh=1.0):
 def BACKROOMS(t=0.0, chap_chon=True, tat=(), sang=1.0, mo_tran=False, nang_texture=0.42):
     """Backrooms Level 0: phòng vàng 96 x 72 stud, trần 11,6 stud, tâm sàn ở gốc tọa độ, 2 cột giữa sảnh (x≈-9 và 8, z≈2),
     vách so le tạo đường chạy vòng; 37 cụm đèn huỳnh quang (6 tắt sẵn, 8 đèn hỏng chập chờn theo t, 3 đèn mờ).
-    Mặt bằng: assets/boi_canh/backrooms_plan.jpg. Nhân vật đứng trên sàn y = 0. Ánh sáng: anh_sang("backrooms").
+    Mặt bằng: assets/boi_canh/backrooms_plan.jpg. Nhân vật đứng trên sàn y = 0. Ánh sáng: anh_sang("backrooms"); tắt hết đèn: anh_sang("backrooms_toi").
       t           giây (đèn hỏng chập chờn theo t; chap_chon=False để đứng yên)
       tat         tên đèn cần tắt, vd {"Light_12", "Light_13"} (tắt dần từng đèn: tăng dần tập này theo t), hoặc "het" = tắt hết
       sang        nhân độ sáng mọi đèn (0,3 = mờ, rợn)
@@ -804,7 +804,8 @@ def BACKROOMS(t=0.0, chap_chon=True, tat=(), sang=1.0, mo_tran=False, nang_textu
     def vl(b):
         v = b["vl"]
         if b["tex"] is not None:                       # texture đã nướng sẵn ánh sáng: tự sáng một phần để giữ màu gốc
-            return dict(mat={"carpet": "Fabric", "tile": "Concrete"}.get(v, "Plastic"), emissive=nang_texture * sang ** 0.5)
+            toi = 0.1 if tat == "het" else 1.0                      # tắt hết đèn: tường, thảm chìm vào tối (chỉ còn mắt quái vật sáng)
+            return dict(mat={"carpet": "Fabric", "tile": "Concrete"}.get(v, "Plastic"), emissive=nang_texture * sang ** 0.5 * toi)
         if v.startswith("Diffuser"):
             k = {"Diffuser": 1.0, "Diffuser_Dim": 0.55, "Diffuser_Failing": 0.9}[v] * sang
             if v == "Diffuser_Failing" and chap_chon: k *= _chop(b["ten"], t)
@@ -813,7 +814,7 @@ def BACKROOMS(t=0.0, chap_chon=True, tat=(), sang=1.0, mo_tran=False, nang_textu
             return dict(mat="Neon", emissive=1.7 * k, light=((255, 236, 190), 24, 1.05 * k), shadow=False)
         if v == "Unlit": return dict(mat="SmoothPlastic", emissive=0.0)
         if v in ("Brass", "Socket"): return dict(mat="Metal")
-        return dict(mat="SmoothPlastic", emissive=0.08 * sang)
+        return dict(mat="SmoothPlastic", emissive=0.08 * sang * (0.1 if tat == "het" else 1.0))
     return MH.canh(BACKROOMS_GLB, bo=bo, vat_lieu=vl)
 
 
@@ -827,7 +828,7 @@ def den_backrooms():
 # ====================================================================== ánh sáng gợi ý cho bối cảnh mới
 def anh_sang(ten):
     """Lighting hợp với bối cảnh: "bien" (nắng biển trong, trời xanh), "rung" (nắng xuyên tán, sương xanh), "dem" (đêm phố),
-    "backrooms" (phòng vàng kín, chỉ có đèn huỳnh quang)."""
+    "backrooms" (phòng vàng kín, chỉ có đèn huỳnh quang), "backrooms_toi" (Backrooms tắt hết đèn, đi cùng BACKROOMS(tat="het"))."""
     from rbx3d import Lighting
     if ten == "bien":
         return Lighting("day", sun_dir=(0.35, 0.8, 0.5), hor=(196, 224, 246), zen=(40, 120, 215), haze=0.0025, haze_start=60, sat=1.12, clouds=0.45, exposure=0.88)
@@ -840,4 +841,8 @@ def anh_sang(ten):
         return Lighting("indoor", sun_k=0.05, sky_amb=(255, 232, 170), sky_k=0.16, gnd_amb=(190, 160, 90), gnd_k=0.18,
                         zen=(120, 108, 70), hor=(150, 136, 88), sky_k2=1.0, clouds=0.0, stars=0.0,
                         haze=0.008, haze_start=14, exposure=1.0, sat=1.05)
+    if ten == "backrooms_toi":                          # Backrooms tắt hết đèn: dùng với BACKROOMS(tat="het"); chỉ mắt, răng quái vật sáng
+        return Lighting("indoor", sun_k=0.0, sky_amb=(150, 135, 100), sky_k=0.03, gnd_amb=(110, 95, 60), gnd_k=0.03,
+                        zen=(20, 18, 12), hor=(26, 23, 15), sky_k2=0.2, clouds=0.0, stars=0.0,
+                        haze=0.02, haze_start=6, exposure=1.0, sat=1.0)
     raise ValueError(ten)
