@@ -6,10 +6,11 @@ Có sẵn: máy quay theo tên cỡ cảnh (cam.py), động tác theo tên (chu
 
     python3 ep_mau.py info                         # số cảnh, mốc giây
     SCALE=0.3 SRES=768 python3 ep_mau.py sheet 0:0.5 1:1.0 ...     # xem thử khung (k:giây trong cảnh)
-    TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 ep_mau.py render   # bản xem nhanh
+    TAG=nhap FPS=24 SCALE=0.25 SRES=512 python3 ep_mau.py render   # bản xem nhanh (24 khung/giây: 12 trông như bị giật)
     python3 ep_mau.py render                       # bản thật (FPS 30, SCALE 0.667)
     python3 ep_mau.py lai 3                        # xóa cảnh 3 để dựng lại
     python3 ep_mau.py lien_mach                    # kiểm cả tập: liền mạch qua cú cắt, nhân vật phụ, âm khớp hình
+    python3 ep_mau.py giat                         # kiểm GIẬT: nhân vật đổi vận tốc đột ngột giữa hai khung (sheet/render tự gọi)
     python3 ep_mau.py ghep                         # nối hình + hiệu ứng âm thanh + nhạc (+ giọng, phụ đề nếu có)
     python3 kiem_tra.py mau_video.mp4 --khung mau_khung.txt
 
@@ -48,16 +49,18 @@ def _canh_tuyet():
 NEN = _canh_tuyet()
 ZM = -8 + cd.dong("di", 1.6)["_tien"]           # chỗ Minh dừng lại sau khi đi 1.6 giây
 M0 = (0.0, 0.0, ZM)
-MEO = (2.6, 0.0, ZM + 1.0)                      # chỗ mèo ngồi
-CHO = (-2.7, 0.0, ZM + 1.7)
+MEO = (4.3, 0.0, ZM + 1.0)                      # chỗ mèo ngồi (cách Minh đủ khe, không bị chống xuyên đẩy)
+CHO = (-4.4, 0.0, ZM + 1.7)
 
 
 def meo(T):
     """Mèo chạy vào từ bên phải (tới nơi ở giây 2.7) rồi ngồi nhìn Minh."""
-    t_toi = 2.7; v = dv.toc_do("meo", "chay")
-    if T < t_toi:
-        return dv.con_vat("meo", (MEO[0] + v * (t_toi - 1.6), 0, MEO[2]), T - 1.6, yaw=-90, dong="chay")
-    return dv.con_vat("meo", MEO, T, yaw=-55, dong="ngoi", look_at=(0, 4.5, ZM))
+    t_toi = 2.7; v = dv.toc_do("meo", "chay"); dai = 0.4
+    xp = MEO[0] + v * (t_toi - 1.6) + v * dai / 2          # chạy -> ngồi: mèo trượt chậm dần thêm ~v*dai/2 -> lùi điểm xuất phát
+    if T < t_toi + dai:                                     # đang chạy rồi chậm dần ngồi xuống (trộn êm, hướng giữ nguyên)
+        return dv.con_vat("meo", (xp, 0, MEO[2]), T - 1.6, yaw=-90, dong=("chay", "ngoi", t_toi - 1.6, dai))
+    u = cd._ez((T - t_toi - dai) / 0.5)                     # đã dừng: xoay tại chỗ sang nhìn Minh
+    return dv.con_vat("meo", MEO, T - t_toi, yaw=-90 + 35 * u, dong="ngoi", look_at=(0, 4.5, ZM) if u >= 1 else None)
 
 
 def cho(T, dong="nhay"):
@@ -198,10 +201,19 @@ def lien_mach_in():
     import lien_mach
     ws = lien_mach.kiem_tap(SHOTS, START, FPS, SFX)
     for w in ws: print("  !", w)
+
+
+def giat_in(buoc=1):
+    """Luật GIẬT (giat.py): nhân vật đổi vận tốc đột ngột giữa hai khung. buoc=2: kiểm nhanh (sheet)."""
+    import giat
+    ws = giat.kiem_tap(SHOTS, START, max(FPS, 24), buoc=buoc)
+    for w in ws: print("  !", w)
+    if not ws: print("  giật: không có")
+    return ws
     return ws
 
 def render_all():
-    lien_mach_in()
+    lien_mach_in(); giat_in()
     if TAG != "nhap" and "KIEM" not in os.environ:     # bản thật: lỗi đã sửa ở bước xem thử -> tắt các luật chỉ-báo-lỗi cho nhanh
         os.environ["KIEM"] = "0"
     d = _dir()
@@ -220,7 +232,7 @@ def lai(ks):
         if int(f[:3]) in ks: os.remove(os.path.join(d, f))
 
 def sheet(specs, cols=4):
-    lien_mach_in()
+    lien_mach_in(); giat_in(buoc=2)
     ims = []
     for sp in specs:
         k, t = sp.split(":"); kh = []
@@ -255,5 +267,6 @@ if __name__ == "__main__":
     elif a[:1] == ["sheet"]: sheet(a[1:])
     elif a[:1] == ["lai"]: lai([int(x) for x in a[1:]])
     elif a[:1] == ["lien_mach"]: lien_mach_in() or print("  liền mạch: không có lỗi")
+    elif a[:1] == ["giat"]: giat_in()
     elif a[:1] == ["info"]: print(N, "cảnh", [round(x, 2) for x in START], "dài", round(DUR, 2), "giây")
     else: print(__doc__)

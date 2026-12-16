@@ -1527,6 +1527,14 @@ def _attach(out, parts, anchor, Rg, k):
         out.append(q)
 
 
+def thap_nhat_em(ys, tau=0.03):
+    """Điểm thấp nhất "êm": trung bình có trọng số các điểm sát đáy (trong vài tau). Khi hai bộ phận thay nhau thấp nhất
+    (bàn chân - đầu gối - lưng khi ngã, lăn...), giá trị đổi liên tục thay vì nhảy bậc -> người không bị nảy/giật theo khung."""
+    ys = np.asarray(ys, float); m = float(ys.min())
+    w = np.exp(-(ys - m) / max(tau, 1e-6)); w[ys - m > 8 * tau] = 0.0
+    return float((ys * w).sum() / w.sum())
+
+
 def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Dark stone grey", shoes="White",
               hair="Reddish brown", hair_style="short", sleeves="short", expr="smile", face_style="a",
               armL=0.0, armR=0.0, armL_side=0.0, armR_side=0.0, legswing=0.0, head_yaw=0.0, head_tilt=0.0,
@@ -1838,9 +1846,9 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
     q = float(squash); sq = np.array([1 / math.sqrt(q), q, 1 / math.sqrt(q)]) if abs(q - 1) > 1e-6 else None
     drop = 0.0
     if grounded:                                     # điểm thấp nhất (sau khi xoay cả người) chạm mặt đất base_y
-        low = min(((Rroot @ ((p.corners() - 0) * (sq if sq is not None else 1)).T)[1].min()) for p in out
-                  if p.shape not in ("spike",) and not getattr(p, "_cam", False))
-        drop = -low
+        ys = np.concatenate([(Rroot @ ((p.corners() - 0) * (sq if sq is not None else 1)).T)[1] for p in out
+                             if p.shape not in ("spike",) and not getattr(p, "_cam", False)])
+        drop = -thap_nhat_em(ys, 0.03 * k) * (1.0 if grounded is True else float(grounded))   # số 0..1: đang trộn động tác
     Bw = Bw + np.array([0, drop, 0])
     for p in out:
         c = p.c

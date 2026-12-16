@@ -113,6 +113,7 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 24. **Chữ trên hình đọc được**: biển, màn hình quan trọng chữ cao ≥ 30 px trên khung 1080×1920, đúng ngôn ngữ của chế độ (Việt Nam: tiếng Việt có dấu; châu Âu: tiếng Anh), không nằm vùng phụ đề (55–74%).
 25. **Âm khớp hình** (B14): tiếng bước chân, tiếp đất, ngã, vỗ tay, búa đập lệch khung va chạm không quá 2 khung; đặt bằng `cd.am_thanh(T0, động_tác)`.
 26. **Động tác thật**: dùng động tác của `chuyen_dong.py` (bàn chân bám đất, không trượt, không lơ lửng, có dồn trọng tâm và chuyển động nhỏ khi đứng); muốn nhân vật dịch chỗ thì dùng động tác đi/chạy/đẩy (`_tien` tự khớp bước chân), không kéo `base` trượt bằng tay khi chân đứng yên.
+27. **Không giật** (B16): `python3 epN.py giat` (sheet và render tự gọi) phải in "giật: không có". Đổi động tác trong một cảnh luôn dùng tuple `(cũ, mới, giây)` (con vật cũng vậy: `dong=("chay", "ngoi", giây)`), không viết `"chay" if t < 1 else "dung"`; vị trí, góc quay, yaw đổi theo t thì nội suy êm (`cd._ez`), không đổi bậc thang; người đi tới người khác thì dừng trước mặt, không đi thẳng vào nhau.
 
 ## Nguyên tắc
 
@@ -124,8 +125,8 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 0. **Hỏi chế độ** Việt Nam / châu Âu và chạy `che_do.py` (mục 0a).
 1. **Kịch bản + danh sách cảnh** (A), viết bằng ngôn ngữ của chế độ. Người dùng nói "làm luôn" thì làm luôn.
 2. Lấy repo, chép `ep_mau.py` → `epN.py`, viết cảnh mới: chọn động tác/con vật/hiệu ứng/cỡ cảnh **theo tên** từ bảng ảnh.
-3. **Xem thử** 10–20 khung: `SCALE=0.3 SRES=768 python3 epN.py sheet k:t …` — lệnh in luôn kiểm cả tập (liền mạch, nhân vật phụ, âm khớp hình) và cảnh báo từng khung (khung, xuyên, trùng màu, che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ). Mọi dòng "phải sửa" sửa hết trước khi dựng. Sửa lún/lơ lửng, che mặt, cắt đầu, quay lưng, con vật che người, vị trí bị đẩy.
-4. **Bản xem nhanh**: `TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 epN.py render && … ghep`, gửi người dùng.
+3. **Xem thử** 10–20 khung: `SCALE=0.3 SRES=768 python3 epN.py sheet k:t …` — lệnh in luôn kiểm cả tập (liền mạch, nhân vật phụ, âm khớp hình, **GIẬT**) và cảnh báo từng khung (khung, xuyên, trùng màu, che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ). Mọi dòng "phải sửa" sửa hết trước khi dựng. Sửa lún/lơ lửng, che mặt, cắt đầu, quay lưng, con vật che người, vị trí bị đẩy.
+4. **Bản xem nhanh**: `TAG=nhap FPS=24 SCALE=0.25 SRES=512 python3 epN.py render && … ghep`, gửi người dùng. Không dùng FPS 12: hình 12 khung/giây trông khựng như bị giật dù chuyển động đúng.
 5. **Bản thật**: `python3 epN.py render` (B1; tự tắt các luật chỉ-báo-lỗi `KIEM=0` vì đã sửa ở bước 3–4, luật chống xuyên vẫn chạy). Chạy nền, chờ bằng `sleep` ≤ 9 phút mỗi lần; bị dừng thì chạy lại, đoạn xong được giữ.
 6. **Giao bản chưa giọng** + `loi_doc.txt` (`số | giây → giây | lời`, dán trong khối code).
 7. **Người dùng gửi giọng** → `ghep_giong.py` (C) → chỉnh cảnh có câu tràn → dựng lại cảnh Minh nói với `GIONG=…` → `GIONG=… PHU_DE=… python3 epN.py ghep`.
@@ -420,6 +421,17 @@ an = {}; P += qv.quai_vat("smiler", B, yaw=180, dong="di", t=T, anchors=an)     
 - Thêm mô hình mới: đặt `assets/quai_vat/<tên>.glb` (mỗi khúc một nút có khớp, đặt tên kiểu Roblox: Head, Torso, Left Arm…, mặt trước +z) rồi thêm một dòng vào `QUAI_VAT` (tên, cao, nang, vị trí mắt) và vật liệu mới vào `VAT_LIEU`. Bảng xem: `python3 quai_vat.py assets/bang_quai_vat.jpg`.
 - Vẽ lưới cần `gcc` (workspace có sẵn); lần đầu `luoi.py` tự biên dịch `_luoi.so` (không đưa lên repo).
 
+## B16. Chống giật: `giat.py` (`python3 epN.py giat`)
+
+Giật = nhân vật đổi vận tốc đột ngột giữa hai khung liền nhau. Luật đo hông và đầu của mọi nhân vật / con vật / quái vật ở đúng FPS dựng (có chạy chống xuyên như lúc vẽ), khung nào gia tốc > 110 stud/s² mà cao gấp 4 lần các khung quanh nó thì in **"GIẬT (phải sửa)"** kèm nguyên nhân: đổi động tác cái rụp / bị chống xuyên đẩy / code cảnh đổi bậc thang. Bỏ qua cú cắt cảnh và động tác cố ý giật (nhảy, ngã, giật mình, dậm chân, run sợ, lao tới, con vật nhảy).
+
+Đã sửa trong bộ dựng (không cần làm gì thêm):
+- **Trộn động tác** `(cũ, mới, giây[, dai])`: tự chọn thời gian trộn theo độ đổi tư thế và tốc độ (`cd.dai_chuyen`, 0,33–1,1 giây); **vận tốc tiến trộn êm** (chạy → dừng thì trượt chậm dần rồi đứng, không khựng, không lùi); **độ cao thân trộn từ độ cao chạm đất của từng động tác** (đứng ↔ ngồi xổm ↔ quỳ ↔ nằm không bật lên/sụp xuống); lớp sống (thở, lắc nhẹ) tăng/giảm dần.
+- **Chạm đất êm** (`rbx3d.thap_nhat_em`): khi bộ phận thấp nhất đổi (chân ↔ gối ↔ lưng), thân không nảy theo khung. Quái vật dùng cùng cách.
+- **Chống xuyên mềm, hướng cố định**: mới chạm thì đẩy rất ít rồi tăng dần (`va_cham.MEM`); hướng đẩy theo tâm hai người nên không lật sang phía bên kia. Hai người lấn nhau quá 1,2 stud (đi thẳng vào nhau) thì không đẩy mà báo **"XUYÊN NGƯỜI (phải sửa)"**.
+- Nảy theo nhịp (cười, vỗ tay, con vật chạy) bo tròn ở đáy, không gãy góc.
+- Con vật đổi động tác được: `dv.con_vat(..., dong=("chay", "ngoi", giây, 0.4))`. Con vật đã dừng muốn xoay hướng thì gọi lại ở vị trí dừng với yaw nội suy (xem `meo()` trong `ep_mau.py`).
+
 ## C. Ghép giọng: `ghep_giong.py`
 
 ```
@@ -462,6 +474,7 @@ Lỗi đã gặp:
 - Đặt tiếng "bet" bằng mắt lệch 100 ms so với lúc thân chạm đất → dùng `cd.am_thanh()`.
 - Đi/chạy trượt như trên băng, chân lơ lửng hoặc lún khi bước, đẩy thùng mà chân đung đưa tại chỗ, người đứng im như tượng → đã sửa (dáng bước bám đất, tự chạm đất, lớp sống). Xem `assets/bang_chuyen_dong.jpg`.
 - Chạy và đẩy giật giật vì hông bị kéo lên xuống theo điểm thấp nhất của chân, đổi chân là nhảy cao độ → đã sửa: hông đi theo đường cong trơn, chân giải IK. Hàm IK chân tên `_ik_chan`, không đặt trùng `_ik` (IK tay của `tay_toi`).
+- Nhân vật "giật" ở bản cũ: đổi động tác bằng if theo t, độ cao chạm đất nhảy bậc khi trộn, chống xuyên đẩy lật phía, nảy |sin| gãy góc, bản xem nhanh 12 khung/giây → đã sửa (B16); `python3 epN.py giat` bắt lại mọi chỗ còn sót.
 - Decal trên mặt nằm ngang không hiện → xoay tấm bằng `bando.UP`. Thiếu hàm bị `hasattr`/try che đi → luôn xem contact sheet sau mỗi lần sửa.
 
 ## Ghi chú môi trường

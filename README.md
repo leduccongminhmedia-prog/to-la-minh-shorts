@@ -15,6 +15,7 @@ Việt Nam: lời Việt, giọng + nhạc Numbers 1.15x. Châu Âu: lời Anh, 
 - `ghep_giong.py` – file giọng + lời đọc → giọng đặt đúng cảnh + phụ đề + báo cáo
 - `hoan_thien.py` – hình + phụ đề + giọng + hiệu ứng + nhạc Numbers → video cuối
 - `kiem_tra.py` – kiểm tra tự động trước khi giao (cả khung hình)
+- `giat.py` – luật chống GIẬT: đo hông/đầu mọi nhân vật theo từng khung, báo chỗ đổi vận tốc đột ngột và nguyên nhân (`python3 epN.py giat`)
 - `dien.py` – chớp mắt tự nhiên, lịch đổi biểu cảm theo tình huống `mat()`, gợi ý biểu cảm từ lời kể `mat_theo_loi()` (giọng kể ngôi thứ nhất nên miệng không nhép)
 - `rbx3d.py` – bộ dựng 3D kiểu Roblox, đồ họa chân thật (`REAL=1`), nhân vật `minh()` / `character()` có tư thế (khuỷu, gối, cúi, ngồi, nằm, nhìn theo điểm, cầm đồ)
 - `nhanvat.py` – nhân vật phụ `npc()` + 22 nhân vật dựng sẵn (`CAST`, có trẻ con); tóc, mũ, phụ kiện gắn chặt vào đầu

@@ -103,6 +103,27 @@ def toc_do(loai, dong):
 
 
 # ------------------------------------------------------------------ tư thế theo thời gian
+def _nay(x, e=0.18):
+    """|x| bo tròn ở đáy (x trong -1..1): nảy theo bước chân mà không gãy góc lúc chạm đất -> thân không giật."""
+    return (math.sqrt(x * x + e * e) - e) / (math.sqrt(1 + e * e) - e)
+
+
+def tu_the_tron(loai, dong, t, toc=1.0):
+    """Như tu_the, nhận thêm dong = (cũ, mới, giây[, dai]): đổi động tác êm (tư thế, vị trí tiến đều trộn liền mạch)."""
+    if not isinstance(dong, tuple): return tu_the(loai, dong, t, toc)
+    a_ten, b_ten, luc = dong[:3]; dai = dong[3] if len(dong) > 3 and dong[3] is not None else 0.4
+    a = tu_the(loai, a_ten, t, toc)
+    if t <= luc: return a
+    from chuyen_dong import tien_tron
+    b = tu_the(loai, b_ten, t - luc, toc)
+    X = tien_tron(lambda tt: tu_the(loai, a_ten, tt, toc)["tien"], lambda tt: tu_the(loai, b_ten, max(tt - luc, 0.0), toc)["tien"], luc, t, dai)
+    u = min(1.0, max(0.0, (t - luc) / dai)); u = u * u * (3 - 2 * u)
+    if u >= 1: b = dict(b); b["tien"] = X; return b
+    out = {k: a[k] + (b[k] - a[k]) * u for k in a}
+    out["tien"] = X                                    # vận tốc trộn êm: chạy -> ngồi thì chậm dần rồi dừng
+    return out
+
+
 def tu_the(loai, dong, t, toc=1.0):
     S = SPEC[loai]; chim = S.get("chim", False)
     p = dict(lf=0.0, rf=0.0, lb=0.0, rb=0.0, pitch=0.0, lift=0.0, squash=1.0, hy=0.0, hp=0.0, hr=0.0, ty=0.0, tp=0.0,
@@ -114,15 +135,15 @@ def tu_the(loai, dong, t, toc=1.0):
         run = dong == "chay"; f = (2.0 if run else 1.15) * toc * (1.4 if loai in ("chuot", "chim") else 1.0)
         ph = t * f; A = 40 if run else 24
         if chim:
-            s = _s(ph); p.update(lf=A * s, rf=-A * s, lift=0.06 * abs(s), hp=6 * _s(ph * 2), pitch=-8 if run else 0,
-                                 wing=0.35 * abs(s) if run else 0.0)
+            s = _s(ph); p.update(lf=A * s, rf=-A * s, lift=0.06 * _nay(s), hp=6 * _s(ph * 2), pitch=-8 if run else 0,
+                                 wing=0.35 * _nay(s) if run else 0.0)
         elif run:     # phi: hai chân trước cùng nhịp, hai chân sau cùng nhịp
             s = _s(ph); s2 = _s(ph - 0.25)
-            p.update(lf=A * s, rf=A * _s(ph - 0.08), lb=-A * s2, rb=-A * _s(ph - 0.33), pitch=6 * _s(ph), lift=0.18 * abs(_s(ph * 1)),
+            p.update(lf=A * s, rf=A * _s(ph - 0.08), lb=-A * s2, rb=-A * _s(ph - 0.33), pitch=6 * _s(ph), lift=0.18 * _nay(_s(ph * 1)),
                      tp=-25, ear=-25, hp=-5)
         else:
             s = _s(ph); s2 = _s(ph + 0.5)
-            p.update(lf=A * s, rb=A * s, rf=A * s2, lb=A * s2, lift=0.03 * abs(_s(ph * 2)), hp=3 * _s(ph * 2), ty=10 * s)
+            p.update(lf=A * s, rb=A * s, rf=A * s2, lb=A * s2, lift=0.03 * _nay(_s(ph * 2)), hp=3 * _s(ph * 2), ty=10 * s)
         p["tien"] = toc_do(loai, dong) * t * toc
     elif dong == "ngoi" and loai in ("bo", "ngua"):      # bò, ngựa ngoài đời không ngồi kiểu chó: "ngồi" = nằm phục gập chân, ngẩng đầu
         p.update(lie=1.0, ty=8 * _s(t * 0.2), hp=-6 * b, squash=1 + 0.01 * b)
@@ -142,7 +163,7 @@ def tu_the(loai, dong, t, toc=1.0):
         u = (t * toc) % 1.6; o = _ez(u / 0.15) * (1 - _ez((u - 0.7) / 0.2)) if u < 0.9 else 0.0
         p.update(mouth=o, hp=-22 * o, pitch=5 * o, ear=10 * o, squash=1 + 0.03 * o, tp=15 * o)
     elif dong == "ve_duoi":
-        p.update(ty=45 * _s(t * 3.2 * toc), tp=35, body_roll=3 * _s(t * 3.2 * toc), hp=-8, ear=8, lift=0.02 * abs(_s(t * 3.2)))
+        p.update(ty=45 * _s(t * 3.2 * toc), tp=35, body_roll=3 * _s(t * 3.2 * toc), hp=-8, ear=8, lift=0.02 * _nay(_s(t * 3.2)))
     elif dong == "giat_tai":
         u = (t * toc) % 1.8; tw = 1.0 if (u % 0.6) < 0.08 else 0.0
         p.update(ear=-28 * tw, hr=14 * _ez(u / 0.4) * (1 - _ez((u - 1.2) / 0.4)), ty=10 * _s(t * 0.3))
@@ -481,7 +502,8 @@ def con_vat(loai, base, t=0.0, yaw=0.0, dong="tho", toc=1.0, co=1.0, mau=None, m
     nang: độ nặng khi chạm người (0.5: con vật bị đẩy ra trước). va_cham=False: cho phép chạm (mèo ngồi trong lòng, chim đậu vai)."""
     S = dict(SPEC[loai]); S["key"] = loai
     mau = mau or S["mau"]; mau2 = mau2 if mau2 is not None else S.get("mau2")
-    p = tu_the(loai, dong, t, toc)
+    p = tu_the_tron(loai, dong, t, toc)
+    if isinstance(dong, tuple): dong = dong[1] if t > dong[2] else dong[0]
     if them: p.update(them)
     a = math.radians(yaw)
     x, y, z = base; x += math.sin(a) * p["tien"] * co; z += math.cos(a) * p["tien"] * co
@@ -502,8 +524,9 @@ def con_vat(loai, base, t=0.0, yaw=0.0, dong="tho", toc=1.0, co=1.0, mau=None, m
         else: P.s = P.s * co
         P.rad = P.rad * co
         P.c = B + Ry @ (P.c * sq); P.R = Ry @ P.R
-    if anchors is not None: anchors["head"] = B + Ry @ (Kb.head * sq)
-    tag = dict(loai="vat", nang=float(nang), yaw=float(yaw), anchors=anchors, k=co, tat=not va_cham,   # chống xuyên (va_cham.py)
+    dau_w = B + Ry @ (Kb.head * sq)
+    if anchors is not None: anchors["head"] = dau_w
+    tag = dict(loai="vat", hong=B.copy(), dau_diem=dau_w, nang=float(nang), yaw=float(yaw), anchors=anchors, k=co, tat=not va_cham,   # chống xuyên (va_cham.py)
                ten=loai, dong=dong, dong_t=t, toc=toc, bay=dong in ("nhay",) or bool(S.get("chim") and dong in ("bay",)),
                sig=(loai, tuple(int(v) for v in (mau if not isinstance(mau, str) else (0, 0, 0))), round(float(co), 2)))
     for P in parts: P.nv = tag

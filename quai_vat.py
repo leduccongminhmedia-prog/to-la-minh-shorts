@@ -235,8 +235,9 @@ def quai_vat(ten, base, yaw=0.0, dong="dung", t=0.0, toc=1.0, cao=None, khop=Non
     if tien and v_tien: B = B + Ry @ np.array([0, 0, v_tien * t * toc * k * 3.2])
     W = _bien_hinh(mo["khuc"], mo["goc"], pose, Ry, np.zeros(3), k)
     # chạm đất: điểm thấp nhất của thân (đỉnh lưới thật, không phải hộp bao) đặt lên mặt đất
-    ys = [((W[n][0] @ g["dinh"].T).T[:, 1] * k + W[n][1][1]).min() for n in mo["khuc"] for g in mo["khuc"][n]["nhom"]]
-    lift = -min(ys); B = B + np.array([0, lift, 0])
+    from rbx3d import thap_nhat_em
+    ys = np.concatenate([(W[n][0] @ g["dinh"].T).T[:, 1] * k + W[n][1][1] for n in mo["khuc"] for g in mo["khuc"][n]["nhom"]])
+    lift = -thap_nhat_em(ys, 0.06 * k); B = B + np.array([0, lift, 0])      # đáy êm: hai chân thay nhau chạm đất không làm thân nảy
     out = []
     for n, kh in mo["khuc"].items():
         R, T = W[n]

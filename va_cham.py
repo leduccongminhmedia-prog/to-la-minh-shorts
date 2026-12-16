@@ -5,6 +5,7 @@ Cách làm (mỗi khung):
   - Mỗi nhân vật / con vật là một nhóm Part có nhãn p.nv (character() và dong_vat.con_vat() tự gắn).
   - Vết chân của nhóm = hình chữ nhật theo hướng nhân vật bao trọn tay, chân, đồ cầm (lấy từ hình thật của khung đó).
   - Hai nhóm chạm nhau (kể cả khe < KHE) -> đẩy ra theo hướng ngắn nhất; bên nhẹ hơn (nang) đi nhiều hơn.
+    Đẩy "mềm" (MEM): mới chạm thì đẩy rất ít rồi tăng dần -> nhân vật đi tới chỗ chạm dừng êm, không bật lùi theo khung.
     Minh nang=5, người khác 1, con vật 0.5 -> Minh gần như đứng yên, máy quay vẫn đúng khung.
   - Vật cố định (Part không có nhãn) cao ngang người, dày >= 0.2 stud -> nhân vật bị đẩy ra ngoài, không bao giờ đẩy vật.
     Mặt đất, vỉa hè, sàn, mặt ghế, mặt bàn, tấm mỏng không tính (nhân vật vẫn đứng/ngồi lên được).
@@ -22,6 +23,8 @@ import numpy as np
 BAT = os.environ.get("VA_CHAM", "1") != "0"
 KHE = float(os.environ.get("KHE", 0.35))
 DAY_TOI_DA = 2.5
+LAN_TOI_DA = 1.2                                      # hai người lấn vào nhau sâu hơn mức này: không đẩy (tránh nhảy cóc), báo sửa
+MEM = KHE * 0.4                                       # độ mềm của cú đẩy (stud): vẫn nhỏ hơn khe hở nên thân không lồng nhau
 _CB = {}
 
 _C8 = np.array([[x, y, z] for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)])
@@ -56,6 +59,8 @@ class _Nhom:
         self.w = max(float(tag.get("nang", 1.0)), 1e-3)
         self.d = np.zeros(2)
         self.c = self.pts.reshape(-1, 2).mean(0)
+        h = tag.get("hong")                                                              # tâm ổn định (hông) để chọn hướng đẩy
+        self.goc = np.array([float(h[0]), float(h[2])]) if h is not None else self.c.copy()
 
     def bbox(self):
         p = self.pts.reshape(-1, 2) + self.d
@@ -65,6 +70,7 @@ class _Nhom:
         if not self.d.any(): return
         v = np.array([self.d[0], 0.0, self.d[1]])
         for p in self.parts: p.c = p.c + v
+        if self.tag.get("hong") is not None: self.tag["hong"] = np.asarray(self.tag["hong"], float) + v
         an = self.tag.get("anchors")
         if an:
             for k_, val in list(an.items()):
@@ -89,8 +95,10 @@ def _vat(p):
     return res
 
 
-def _xuyen(A, Ay0, Ay1, B, By0, By1, axes, khe):
-    """A (nA,8,2), B (nB,8,2): các khối. Trả vector đẩy A ra theo cặp khối lún sâu nhất, hoặc None."""
+def _xuyen(A, Ay0, Ay1, B, By0, By1, axes, khe, huong=None):
+    """A (nA,8,2), B (nB,8,2): các khối. Trả vector đẩy A ra theo cặp khối lún sâu nhất, hoặc None.
+    huong: hướng đẩy cố định (từ B sang A, theo tâm hai nhân vật) -> lấn sâu bao nhiêu cũng đẩy cùng một phía,
+    không lật sang phía bên kia giữa hai khung (nguyên nhân nhân vật bị "dịch chuyển tức thời")."""
     axes = np.asarray(axes, float); axes = axes / (np.linalg.norm(axes, axis=1, keepdims=True) + 1e-9)
     pa = A @ axes.T; pb = B @ axes.T                                   # (n, 8, m)
     amin, amax = pa.min(1), pa.max(1); bmin, bmax = pb.min(1), pb.max(1)  # (n, m)
@@ -98,6 +106,11 @@ def _xuyen(A, Ay0, Ay1, B, By0, By1, axes, khe):
     ym = (np.minimum(Ay1[:, None], By1[None]) - np.maximum(Ay0[:, None], By0[None])) > 0.02
     hit = (ov > 0).all(-1) & ym
     if not hit.any(): return None
+    if huong is not None:
+        u = np.asarray(huong, float); u = u / (np.linalg.norm(u) + 1e-9)
+        qa = A @ u; qb = B @ u
+        need = qb.max(1)[None, :] - qa.min(1)[:, None] + khe                 # dời A theo +u bao nhiêu thì tách cặp (i, j)
+        return u * float(np.where(hit, need, 0.0).max())
     pen = np.where(hit, ov.min(-1), -1.0)
     i, j = np.unravel_index(int(pen.argmax()), pen.shape)
     m = int(ov[i, j].argmin()); n = axes[m]
@@ -133,8 +146,15 @@ def sua(parts):
                 if min(a.y1, b.y1) - max(a.y0, b.y0) < 0.05: continue
                 (alo, ahi), (blo, bhi) = a.bbox(), b.bbox()
                 if (alo > bhi + KHE).any() or (blo > ahi + KHE).any(): continue
-                v = _xuyen(a.pts + a.d, a.py0, a.py1, b.pts + b.d, b.py0, b.py1, np.vstack([a.ax, b.ax]), KHE)
+                ha, hb = a.goc + a.d, b.goc + b.d; uv = ha - hb
+                uv = uv if np.linalg.norm(uv) > 0.05 else None
+                v = _xuyen(a.pts + a.d, a.py0, a.py1, b.pts + b.d, b.py0, b.py1, np.vstack([a.ax, b.ax]), KHE, huong=uv)
                 if v is None: continue
+                if np.linalg.norm(v) > LAN_TOI_DA:                       # đi xuyên hẳn qua người khác: đẩy là "dịch chuyển" -> không đẩy, báo sửa
+                    _ghi(("xuyen_nguoi", a.tag.get("ten"), b.tag.get("ten")), f"XUYÊN NGƯỜI (phải sửa): {a.tag.get('ten') or 'nhân vật'} và "
+                         f"{b.tag.get('ten') or 'nhân vật'} lấn vào nhau {np.linalg.norm(v):.1f} stud (thường do một người đi thẳng vào người kia) "
+                         f"-> cho người đi dừng trước mặt: ('di', 'dung', giây_dừng) hoặc dời điểm đứng")
+                    continue
                 wa = b.w / (a.w + b.w)
                 a.d += v * wa; b.d -= v * (1 - wa); moved = True
         # người -> vật cố định (vật không bao giờ bị đẩy)
@@ -150,6 +170,9 @@ def sua(parts):
                          f"({np.linalg.norm(v):.1f} stud) - không đẩy; dời vị trí hoặc va_cham=False nếu cố ý"); continue
                 a.d += v; alo, ahi = a.bbox(); moved = True
         if not moved: break
+    for a in nh:                                      # đẩy "mềm": chạm nhẹ thì đẩy rất ít, càng lấn sâu càng đẩy đủ
+        m = float(np.linalg.norm(a.d))                # -> vận tốc đổi liên tục, không bật giật lúc bắt đầu chạm
+        if m > 1e-9: a.d = a.d * ((m - MEM * (1 - math.exp(-m / MEM))) / m)
     for a in nh:
         n_ = float(np.linalg.norm(a.d))
         if n_ > 0.4:

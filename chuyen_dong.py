@@ -20,6 +20,9 @@ def _s(x): return math.sin(TAU * x)
 def _c(x): return math.cos(TAU * x)
 def _ez(u):                       # 0..1 êm hai đầu
     u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
+def _nay(x, e=0.2):
+    """|x| bo tròn ở đáy (x trong -1..1): rung/nảy theo nhịp mà không gãy góc -> thân không giật mỗi nhịp."""
+    return (math.sqrt(x * x + e * e) - e) / (math.sqrt(1 + e * e) - e)
 def _out(u):                      # bật nhanh, chậm dần
     u = min(1.0, max(0.0, u)); return 1 - (1 - u) ** 3
 def _key(t, keys):
@@ -364,7 +367,7 @@ def _vo_tay(t, toc, m):
     s = abs(_s(t * 2.4 * toc))
     a = tron(tay_toi((0.3, 3.4, 1.3), "R", 60), tay_toi((0.8, 3.45, 1.2), "R", 60), s)
     b = tron(tay_toi((-0.3, 3.4, 1.3), "L", 60), tay_toi((-0.8, 3.45, 1.2), "L", 60), s)
-    a.update(b); a.update(breath=s * 0.6, lift=0.04 * s)
+    se = _nay(_s(t * 2.4 * toc)); a.update(b); a.update(breath=se * 0.6, lift=0.04 * se)   # tay vỗ chạm cái bốp, thân nhún êm
     return a
 
 
@@ -515,13 +518,13 @@ def _giat_minh(t, toc, m):           # giật nảy người (một lần 0.6 s)
 
 
 def _cuoi_rung_vai(t, toc, m):
-    s = abs(_s(t * 3.2 * toc))
+    s = _nay(_s(t * 3.2 * toc))
     return dict(breath=0.5 + 1.2 * s, lean=10 + 6 * s, head_tilt=-6 - 6 * s, armL=40, armR=40, armL_side=-10, armR_side=-10,
                 armL_twist=60, armR_twist=60, elbowL=70, elbowR=70, lift=0.05 * s)
 
 
 def _cuoi_lan(t, toc, m):            # cười ngặt nghẽo, ngửa ra sau ôm bụng
-    s = abs(_s(t * 2.6 * toc))
+    s = _nay(_s(t * 2.6 * toc))
     return dict(lean=-18 - 6 * s, head_tilt=-20, armL=30, armR=30, armL_side=-16, armR_side=-16, armL_twist=80, armR_twist=80,
                 elbowL=80, elbowR=80, breath=1 + s, legL_side=6, legR_side=6)
 
@@ -648,24 +651,75 @@ def _da_di(ten, t, toc=1.0, manh=1.0):
     return float(dong(ten, t, toc, manh).get("_tien", 0.0)) if t > 0 else 0.0
 
 
-def chuyen(ten1, ten2, t, luc, dai=0.25, toc=1.0, manh=1.0):
-    """Đổi từ động tác ten1 sang ten2 ở giây `luc`, trộn trong `dai` giây (ten2 bắt đầu tính giờ từ `luc`)."""
+def _cham(ten, pose):
+    """Mức tự chạm đất của một tư thế: 1 = tự kéo chân xuống đất, 0 = tự lo độ cao (dáng bước, ngồi ghế)."""
+    if ten in KHONG_CHAM_DAT or pose.get("grounded") is False: return 0.0
+    return 1.0
+
+
+_GOC = ("legL", "legR", "kneeL", "kneeR", "lean", "pitch", "roll", "armL", "armR", "elbowL", "elbowR", "side", "twist",
+        "armL_side", "armR_side", "legL_side", "legR_side")
+
+
+def _toc_tien(ten, t, toc, manh, h=1 / 120):
+    """Vận tốc tiến (stud/giây) của động tác ở giây t."""
+    return (float(dong(ten, t + h, toc, manh).get("_tien", 0.0)) - float(dong(ten, max(t - h, 0.0), toc, manh).get("_tien", 0.0))) / (
+        t + h - max(t - h, 0.0))
+
+
+def dai_chuyen(ten1, ten2, luc, toc=1.0, manh=1.0):
+    """Thời gian trộn hợp lý (giây): đổi tư thế càng nhiều / đổi tốc độ càng lớn thì trộn càng lâu (không bị giật)."""
+    a = dong(ten1, luc, toc, manh); b = dong(ten2, 0.0, toc, manh)
+    def d(keys): return max([abs(float(a.get(k, 0.0)) - float(b.get(k, 0.0))) for k in keys] + [0.0])
+    d_tay = d(("armL", "armR", "elbowL", "elbowR", "armL_side", "armR_side", "side", "twist"))
+    d_chan = max(d(("legL", "legR", "kneeL", "kneeR", "legL_side", "legR_side")), d(("lift",)) * 60)   # đổi chân = cả người lên/xuống
+    d_than = d(("pitch", "roll")) + 0.8 * d(("lean",)) + 0.3 * d(("head_tilt",))                   # cả người xoay (nằm, ngã, ngửa)
+    dv = abs(_toc_tien(ten1, luc, toc, manh) - _toc_tien(ten2, 0.0, toc, manh))
+    return float(min(1.1, max(0.33, d_tay / 320.0, d_chan / 170.0, d_than / 110.0, dv / 14.0)))
+
+
+def tien_tron(xa, xb, luc, t, dai, n=16):
+    """Quãng tiến khi trộn hai động tác: VẬN TỐC trộn êm (không trộn vị trí -> không trôi quá rồi lùi lại, không khựng).
+    xa(τ): quãng của động tác cũ (đi tiếp như chưa đổi), xb(τ): quãng riêng của động tác mới tính từ `luc` (xb(luc) = 0).
+    x(t) = xa(luc) + ∫ [(1-u) va + u vb] dτ, tính bằng tích phân từng phần + Simpson."""
+    def u(tt): v = min(1.0, max(0.0, (tt - luc) / dai)); return v * v * (3 - 2 * v)
+    def du(tt): v = (tt - luc) / dai; return 6 * v * (1 - v) / dai if 0 < v < 1 else 0.0
+    x0 = xa(luc); te = min(t, luc + dai)
+    if te <= luc: return x0
+    h = (te - luc) / n; I = 0.0
+    for i in range(n + 1):
+        tt = luc + i * h; w = 1 if i in (0, n) else (4 if i % 2 else 2)
+        I += w * du(tt) * ((xa(tt) - x0) - xb(tt))
+    I *= h / 3
+    uu = u(t)
+    return x0 + (1 - uu) * (xa(t) - x0) + uu * xb(t) + I
+
+
+def chuyen(ten1, ten2, t, luc, dai=None, toc=1.0, manh=1.0):
+    """Đổi từ động tác ten1 sang ten2 ở giây `luc`, trộn trong `dai` giây (ten2 bắt đầu tính giờ từ `luc`).
+    dai=None: tự chọn theo độ đổi tư thế và tốc độ (dai_chuyen). Trộn liền mạch cả vị trí (vận tốc tiến đổi êm, không khựng),
+    độ cao (mức chạm đất trộn dần, không bật lên/sụp xuống) và tư thế."""
     a = dong(ten1, t, toc, manh)
     if t <= luc: return a
+    if dai is None: dai = dai_chuyen(ten1, ten2, luc, toc, manh)
     b = dong(ten2, t - luc, toc, manh)
     u = _ez((t - luc) / dai)
+    X = tien_tron(lambda tt: _da_di(ten1, tt, toc, manh), lambda tt: _da_di(ten2, tt - luc, toc, manh), luc, t, dai)
     if u >= 1:
-        b = dict(b); b["_tien"] = _da_di(ten1, luc, toc, manh) + b.get("_tien", 0.0); return b
+        b = dict(b); b["_tien"] = X; return b
+    ga, gb = _cham(ten1, a), _cham(ten2, b)
     out = tron(a, b, u)
-    out["_tien"] = _da_di(ten1, luc, toc, manh) + b.get("_tien", 0.0)
+    out["_tien"] = X                                                  # vận tốc trộn êm: chạy -> dừng thì trượt chậm dần rồi đứng
+    g = ga + (gb - ga) * u
+    out["grounded"] = True if g >= 0.999 else (False if g <= 0.001 else float(g))
     return out
 
 
 def _ap(base, yaw, pose):
     pose = dict(pose); tien = pose.pop("_tien", 0.0)
     for k in [k for k in pose if k.startswith("_")]: pose.pop(k)
-    if pose.get("grounded") is not True: pose.pop("grounded", None)
-    if isinstance(pose.get("grounded"), float): pose.pop("grounded")
+    g = pose.get("grounded")
+    if not (g is True or (isinstance(g, float) and g > 0)): pose.pop("grounded", None)   # True / số 0..1 (đang trộn) thì giữ
     x, y, z = base; a = math.radians(yaw)
     return (x + math.sin(a) * tien, y, z + math.cos(a) * tien), pose
 
@@ -696,14 +750,28 @@ def song_dong(pose, t, seed=0, manh=1.0):
     return p
 
 
-def _hoan_thien(pose, nm, t, seed, song):
+def _song_w(ten, t, toc=1.0, manh=1.0):
+    """Mức lớp sống (0..1): đang chuyển giữa động tác đứng yên và động tác khác thì tăng/giảm dần, không bật/tắt cái rụp."""
+    if not isinstance(ten, tuple): return 1.0 if ten in DUNG_YEN else 0.0
+    wa, wb = float(ten[0] in DUNG_YEN), float(ten[1] in DUNG_YEN)
+    if t <= ten[2] or wa == wb: return wa if t <= ten[2] else wb
+    dai = ten[3] if len(ten) > 3 and ten[3] is not None else dai_chuyen(ten[0], ten[1], ten[2], toc, manh)
+    u = _ez((t - ten[2]) / dai)
+    return wa + (wb - wa) * u
+
+
+def _hoan_thien(pose, nm, t, seed, song, song_w=None):
     """Áp chung cho mọi động tác: tự chạm đất (trừ ngồi ghế / khi tự đặt grounded=False), lớp sống động khi đứng tại chỗ."""
-    if pose.get("grounded", None) is not False and nm not in KHONG_CHAM_DAT:
+    g = pose.get("grounded", None)
+    if isinstance(g, float) and not isinstance(g, bool):
+        pass                                                   # đang trộn hai động tác: mức chạm đất do chuyen() tính, giữ nguyên
+    elif g is not False and nm not in KHONG_CHAM_DAT:
         pose["grounded"] = True
         if isinstance(pose.get("lift"), (int, float)) and pose["lift"] < 0: pose["lift"] = 0.0     # nhún gối: đã có chạm đất lo
     elif pose.get("grounded") is False:
         pose.pop("grounded")                                   # dáng bước tự tính độ cao hông -> giữ nguyên lift
-    if song and nm in DUNG_YEN: pose = song_dong(pose, t, seed, song)
+    w = (1.0 if nm in DUNG_YEN else 0.0) if song_w is None else song_w
+    if song and w > 0: pose = song_dong(pose, t, seed, song * w)
     return pose
 
 
@@ -712,16 +780,55 @@ def _seed(*a):
     return zlib.crc32(repr(a).encode()) % 10000
 
 
+_BO_KW = ("anchors", "dong_ten", "dong_t", "dong_toc", "nv_ten", "look_at", "holdL", "holdR", "head_extra", "body_extra", "root_extra")
+
+
+def _do_cao(dung, pose, ten):
+    """Độ cao thân (lift sau khi tự chạm đất) của MỘT tư thế, dựng riêng: dung(pose) -> list Part."""
+    from rbx3d import thap_nhat_em
+    g = _cham(ten, pose); lift = float(pose.get("lift", 0.0) or 0.0)
+    if g <= 0: return lift
+    if lift < 0: lift = 0.0                                   # như _hoan_thien: nhún gối đã có chạm đất lo
+    p = {k: v for k, v in pose.items() if not k.startswith("_")}
+    p.update(grounded=False, lift=0.0, va_cham=False)
+    ps = dung(p); k = float(ps[0].nv.get("k", 1.0)) if ps and getattr(ps[0], "nv", None) else 1.0
+    ys = np.concatenate([q.corners()[:, 1] for q in ps if q.shape != "spike" and not getattr(q, "_cam", False)])
+    return -thap_nhat_em(ys, 0.03 * k) + lift
+
+
+def _tron_do_cao(pose, ten, t, toc, manh, dung, chuan=None):
+    """Đang trộn hai động tác: độ cao thân = trộn độ cao của từng động tác (mỗi cái tự chạm đất đúng), không tính lại
+    trên tư thế trộn (tư thế lưng chừng làm điểm chạm đất nhảy từ chân sang lưng/gối -> giật). Trả pose đã sửa."""
+    if not isinstance(ten, tuple) or t <= ten[2]: return pose
+    dai = ten[3] if len(ten) > 3 and ten[3] is not None else dai_chuyen(ten[0], ten[1], ten[2], toc, manh)
+    u = (t - ten[2]) / dai
+    if u >= 1: return pose
+    u = _ez(u); a = dong(ten[0], t, toc, manh); b = dong(ten[1], t - ten[2], toc, manh)
+    if chuan is not None: a, b = chuan(a, ten[0]), chuan(b, ten[1])   # cùng lớp sống như lúc không trộn -> khớp độ cao ở hai mốc
+    ya = _do_cao(dung, a, ten[0]); yb = _do_cao(dung, b, ten[1])
+    pose = dict(pose); pose["grounded"] = False; pose["lift"] = ya + (yb - ya) * u
+    return pose
+
+
 def nguoi_dong(base, ten, t, yaw=0.0, toc=1.0, manh=1.0, them=None, **kw):
     """character() đang làm động tác `ten`. them: dict cộng thêm/ghi đè tư thế. kw: tham số character (màu áo, expr...)."""
-    pose = chuyen(ten[0], ten[1], t, ten[2], toc=toc, manh=manh) if isinstance(ten, tuple) else dong(ten, t, toc, manh)
+    pose = chuyen(ten[0], ten[1], t, ten[2], (ten[3] if len(ten) > 3 else None), toc=toc, manh=manh) if isinstance(ten, tuple) \
+        else dong(ten, t, toc, manh)
     if them: pose.update(them)
-    nm = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten   # đang chuyển: mặt theo động tác đang làm
+    if isinstance(ten, tuple):
+        kc = {k: v for k, v in kw.items() if k not in _BO_KW and k not in pose}
+        sd = _seed(kw.get("nv_ten"), kw.get("shirt"), tuple(np.round(base, 1))); sg = kw.get("song", 1.0)
+        def chuan(p, nm_):
+            g = p.get("grounded"); q = _hoan_thien(dict(p), nm_, t, sd, sg)
+            if g is False: q["grounded"] = False                  # _hoan_thien bỏ khóa này; _do_cao cần biết dáng bước tự lo độ cao
+            return q
+        pose = _tron_do_cao(pose, ten, t, toc, manh, lambda p: character((0, 0, 0), **{**kc, **p}), chuan)
+    nm = (ten[1] if t > ten[2] else ten[0]) if isinstance(ten, tuple) else ten   # đang chuyển: mặt theo động tác đang làm
     song = kw.pop("song", 1.0)
-    pose = _hoan_thien(pose, nm, t, _seed(kw.get("nv_ten"), kw.get("shirt"), tuple(np.round(base, 1))), song)
+    pose = _hoan_thien(pose, nm, t, _seed(kw.get("nv_ten"), kw.get("shirt"), tuple(np.round(base, 1))), song, _song_w(ten, t, toc, manh))
     b, pose = _ap(base, yaw, pose)
     if "expr" not in kw and nm in GOI_Y_MAT: kw["expr"] = GOI_Y_MAT[nm]          # không ghi expr -> mặt tự theo động tác
-    kw.setdefault("dong_ten", nm); kw.setdefault("dong_t", (t - ten[2]) if isinstance(ten, tuple) and t >= ten[2] else t)
+    kw.setdefault("dong_ten", nm); kw.setdefault("dong_t", (t - ten[2]) if isinstance(ten, tuple) and t > ten[2] else t)
     kw.setdefault("dong_toc", toc)
     for k, v in kw.items():
         if k in pose and isinstance(v, (int, float)) and isinstance(pose[k], (int, float)) and k not in ("scale", "seed"):
@@ -740,16 +847,21 @@ def minh_dong(base, ten, t, yaw=0.0, toc=1.0, manh=1.0, them=None, **kw):
 def npc_dong(base, ten, t, yaw=0.0, look="hoc_sinh_nam", toc=1.0, manh=1.0, them=None, **kw):
     """Nhân vật phụ của nhanvat.py (CAST) đang làm động tác: npc_dong(B, "vo_tay", t, yaw=20, look="co_giao")."""
     from nhanvat import npc
-    pose = chuyen(ten[0], ten[1], t, ten[2], toc=toc, manh=manh) if isinstance(ten, tuple) else dong(ten, t, toc, manh)
+    pose = chuyen(ten[0], ten[1], t, ten[2], (ten[3] if len(ten) > 3 else None), toc=toc, manh=manh) if isinstance(ten, tuple) \
+        else dong(ten, t, toc, manh)
     if them: pose.update(them)
-    nm0 = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten
+    if isinstance(ten, tuple):
+        kc = {k: v for k, v in kw.items() if k not in _BO_KW and k not in pose and k != "expr"}
+        pose = _tron_do_cao(pose, ten, t, toc, manh, lambda p: npc((0, 0, 0), 0.0, look=look, **{**kc, **p}))
+    nm0 = (ten[1] if t > ten[2] else ten[0]) if isinstance(ten, tuple) else ten
     song = kw.pop("song", 1.0)
-    pose = _hoan_thien(pose, nm0, t, _seed(look if isinstance(look, str) else str(look.get("shirt")), tuple(np.round(base, 1))), song)
+    pose = _hoan_thien(pose, nm0, t, _seed(look if isinstance(look, str) else str(look.get("shirt")), tuple(np.round(base, 1))), song,
+                       _song_w(ten, t, toc, manh))
     b, pose = _ap(base, yaw, pose)
     nm = ten[1] if isinstance(ten, tuple) else ten
     expr = kw.pop("expr", GOI_Y_MAT.get(nm, "smile"))
-    nm = (ten[1] if t >= ten[2] else ten[0]) if isinstance(ten, tuple) else ten
-    pose.update(dong_ten=nm, dong_t=(t - ten[2]) if isinstance(ten, tuple) and t >= ten[2] else t, dong_toc=toc)
+    nm = (ten[1] if t > ten[2] else ten[0]) if isinstance(ten, tuple) else ten
+    pose.update(dong_ten=nm, dong_t=(t - ten[2]) if isinstance(ten, tuple) and t > ten[2] else t, dong_toc=toc)
     pose.update(kw)
     return npc(b, yaw, look=look, expr=expr, **pose)
 
