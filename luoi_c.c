@@ -65,8 +65,9 @@ static inline int hop_tia(const Nut *n, const float o[3], const float inv[3], fl
     return 1;
 }
 
-/* O: (nr*3) hoặc 3 số nếu mot_goc=1; D: (nr*3). t_ra: nr (FLT_MAX = trượt). n_ra: nr*3 hoặc NULL. */
-void luoi_cat(void *p, const float *O, int mot_goc, const float *D, int nr, float *t_ra, float *n_ra) {
+/* O: (nr*3) hoặc 3 số nếu mot_goc=1; D: (nr*3). t_ra: nr (FLT_MAX = trượt). n_ra: nr*3 hoặc NULL.
+   tg_ra: nr chỉ số tam giác (-1 = trượt) hoặc NULL; bc_ra: nr*2 tọa độ trọng tâm (u, v) hoặc NULL (để lấy UV texture). */
+void luoi_cat(void *p, const float *O, int mot_goc, const float *D, int nr, float *t_ra, float *n_ra, int *tg_ra, float *bc_ra) {
     Luoi *L = (Luoi*)p; int st[128];
     for (int r = 0; r < nr; r++) {
         const float *o = mot_goc ? O : O + 3*r; const float *d = D + 3*r;
@@ -92,6 +93,8 @@ void luoi_cat(void *p, const float *O, int mot_goc, const float *D, int nr, floa
             } else if (sp < 126) { st[sp++] = n->left; st[sp++] = n->right; }
         }
         t_ra[r] = best;
+        if (tg_ra) tg_ra[r] = bt;
+        if (bc_ra) { bc_ra[2*r] = bu; bc_ra[2*r+1] = bv; }
         if (n_ra) {
             if (bt < 0) { n_ra[3*r] = n_ra[3*r+1] = n_ra[3*r+2] = 0.f; continue; }
             const float *a = L->nm + 9*bt; float w0 = 1.f-bu-bv, nx = w0*a[0]+bu*a[3]+bv*a[6], ny = w0*a[1]+bu*a[4]+bv*a[7], nz = w0*a[2]+bu*a[5]+bv*a[8];

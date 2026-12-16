@@ -48,6 +48,7 @@ def ban_do(out="bang_ban_do.jpg", sc=0.3):
         ("BIEN", lambda: B.BIEN() + minh((0, 0, -6), yaw=15, expr="happy"), B.anh_sang("bien"), ((0.5, 5.8, 13), (0, 4.4, -12)), "Sand"),
         ("RUNG", lambda: B.RUNG() + minh((0, 0, -6), yaw=15, expr="happy"), B.anh_sang("rung"), ((0.5, 6, 12), (0, 4.5, -14)), "LeafyGrass"),
         ("PHO_DEM", lambda: B.PHO_DEM() + minh((-8, 0.2, -16), yaw=15, expr="happy"), B.anh_sang("dem"), ((-3, 6, 2), (-7, 4.5, -20)), "Grass"),
+        ("BACKROOMS", lambda: B.BACKROOMS() + minh((0, 0, 8), yaw=15, expr="scared"), B.anh_sang("backrooms"), ((3, 5, 20), (0.5, 4.8, 0)), None),
     ]
     tiles = []
     for name, build, lt, (cp, ct), g in jobs:

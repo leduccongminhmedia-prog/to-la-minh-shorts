@@ -64,7 +64,8 @@ Lựa chọn lưu ở `che_do.txt` (không đưa lên repo, nên lần lấy rep
 | `subs.py`, `hieu_ung_chu.py`, `xem_thu.py` | Phụ đề; chữ/emoji bật ra; bảng xem thử |
 | `giangho/` | **4 nhân vật giang hồ mạng** dựng sẵn (Huấn Hoa Hòe, Khá Quá Nhỉ, Phú Loe, Trường Nhỏ; tên hư cấu): xăm quấn kín tay, vòng cổ, trang sức 3D, tiểu sử từng người (B6b) |
 | `quai_vat.py` | **Quái vật từ mô hình 3D thật** (`assets/quai_vat/*.glb`): `ke_bat_song`, `smiler`; khung xương theo khúc, 10 động tác (mục B15) |
-| `luoi.py`, `luoi_c.c` | Vẽ lưới tam giác (`shape="mesh"`) cho mô hình .glb; C tự biên dịch lần đầu (cần gcc) |
+| `luoi.py`, `luoi_c.c` | Vẽ lưới tam giác (`shape="mesh"`) cho mô hình .glb, có texture theo UV; C tự biên dịch lần đầu (cần gcc) |
+| `mo_hinh.py` | Nạp mô hình .glb tĩnh (bối cảnh, đồ vật) thành Part lưới có texture; `bando.BACKROOMS()` dùng nó |
 | `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/`, `quai_vat/` (mô hình .glb + ảnh 6 góc) |
 
 Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `assets/sfx_that/` khi repo công khai và tự quyết giữ; không nhắc lại. Không đưa giọng chưa đăng, mật khẩu, khóa API lên repo.
@@ -296,6 +297,9 @@ Ba bối cảnh mới, mỗi cái đi kèm ánh sáng và mặt đất riêng (n
 | `B.BIEN()` | `"Sand"` | `B.anh_sang("bien")` | (0, 0, −6), trống x −6…6 | biển + bọt sóng từ z ≈ −16, dừa, dù, khăn tắm, lâu đài cát, chòi cứu hộ, thuyền, đảo xa |
 | `B.RUNG()` | `"LeafyGrass"` | `B.anh_sang("rung")` | (0, 0, −6) trên đường mòn | cây rừng to, thông, đường mòn đất chạy sâu, nấm đỏ, khúc gỗ, sương xanh |
 | `B.PHO_DEM()` | `"Grass"` | `B.anh_sang("dem")` | như `PHO`, gần đèn x ≈ −8 hoặc 13 cho mặt sáng | phố đêm + biển neon, dây đèn, vũng nước sau mưa |
+| `B.BACKROOMS(t=T)` | `None` (sàn có trong mô hình) | `B.anh_sang("backrooms")` | sàn y = 0; sảnh giữa quanh (0, 0, 6), hai cột ở x ≈ −9 và 8, z ≈ 2 | **Backrooms Level 0** (mô hình .glb của kênh, `mo_hinh.py`): phòng vàng 96 × 72 stud, trần 11,6, giấy dán tường/thảm/trần có texture, vách so le chạy vòng, 37 đèn huỳnh quang |
+
+**Backrooms**: mặt bằng ở `assets/boi_canh/backrooms_plan.jpg` (tâm sàn = gốc tọa độ, +x sang phải, +z xuống dưới ảnh). Đèn: `B.den_backrooms()` trả tên + vị trí 37 đèn (6 tắt sẵn, 8 đèn hỏng tự chập chờn theo `t`, 3 đèn mờ). `tat={"Light_12", …}` tắt từng đèn (tắt dần: thêm tên theo `t`), `tat="het"` tắt hết, `sang=0.4` cả phòng mờ đi, `chap_chon=False` cho đèn đứng yên. Texture đã nướng sẵn ánh sáng nên phòng tự giữ màu vàng; nhân vật được chiếu bằng đèn trần (đứng gần đèn cho mặt sáng). Quái vật cao 8,6–9 stud vừa trần 11,6. Bản cho Roblox Studio: `assets/boi_canh/backrooms_level0.rbxmx` (+ `backrooms_wallpaper.png`). Thêm bối cảnh .glb khác: `mo_hinh.canh(path, goc=, yaw=, k=, bo=, vat_lieu=, sang=)`.
 
 **Tỉ lệ nhà**: Minh cao ~5,4 stud (đầu trọc, không mũ). `bando.TANG = 8,5` stud mỗi tầng, `bando.CUA_CAO = 7,4` stud; cửa hàng cao 14, mái hiên ở 8–9 stud, tòa nhà công cộng 17. Nhà tự dựng thì giữ cửa ≥ 7 stud, tầng ≥ 8 stud. Nhân vật đứng sát nhà mà cao gần bằng khối nhà thì `va_cham` in cảnh báo.
 

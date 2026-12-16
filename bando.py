@@ -14,7 +14,7 @@ Mỗi hàm nhận tham số để đổi chữ, màu. Vị trí nhân vật gợ
 hop_thu, ghe_cong_vien, thung_rac, tru_cuu_hoa, hang_rao_trang, doi, ho_nuoc, cau_go, ro_bong_ro, bang_chu, phong, ke_sach,
 ban_hoc, ghe, giuong, tu_do, bang_trang, tranh, tham, chau_cay, dong_ho_tuong, dai_phun_nuoc,
 cay_dua, du_bien, khan_tam, lau_dai_cat, choi_cuu_ho, thuyen, da_bien, cay_rung, nam, khuc_go, duong_mon, bien_neon, day_den, vung_nuoc."""
-import math
+import math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from rbx3d import Part, rot_x, rot_y, rot_z, rad, BC, coin
@@ -772,9 +772,62 @@ def PHO_DEM(ten_cua_hang=("TIỆM BÁNH", "TẠP HÓA"), mua=True):
     return P
 
 
+# ====================================================================== BACKROOMS LEVEL 0 (mô hình .glb của kênh)
+BACKROOMS_GLB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "boi_canh", "backrooms_level0.glb")
+
+
+def _chop(ten, t, nhanh=1.0):
+    """Đèn hỏng chập chờn: phần lớn thời gian sáng, thỉnh thoảng tắt vụt vài nhịp. Trả hệ số sáng 0..1."""
+    h = (sum(map(ord, ten)) * 0.6180339) % 1.0
+    tt = t * nhanh + h * 17.0
+    cyc = (tt % 2.3) / 2.3
+    if cyc < 0.10: return 0.0 if (int(tt * 30) % 3) else 0.65                  # chớp tắt nhanh
+    if 0.47 < cyc < 0.52: return 0.15
+    return 0.92 + 0.08 * math.sin(tt * 61.0)
+
+
+def BACKROOMS(t=0.0, chap_chon=True, tat=(), sang=1.0, mo_tran=False, nang_texture=0.42):
+    """Backrooms Level 0: phòng vàng 96 x 72 stud, trần 11,6 stud, tâm sàn ở gốc tọa độ, 2 cột giữa sảnh (x≈-9 và 8, z≈2),
+    vách so le tạo đường chạy vòng; 37 cụm đèn huỳnh quang (6 tắt sẵn, 8 đèn hỏng chập chờn theo t, 3 đèn mờ).
+    Mặt bằng: assets/boi_canh/backrooms_plan.jpg. Nhân vật đứng trên sàn y = 0. Ánh sáng: anh_sang("backrooms").
+      t           giây (đèn hỏng chập chờn theo t; chap_chon=False để đứng yên)
+      tat         tên đèn cần tắt, vd {"Light_12", "Light_13"} (tắt dần từng đèn: tăng dần tập này theo t), hoặc "het" = tắt hết
+      sang        nhân độ sáng mọi đèn (0,3 = mờ, rợn)
+      mo_tran     True = bỏ trần (chỉ để nhìn từ trên cao)
+    Danh sách đèn và vị trí: den_backrooms()."""
+    import mo_hinh as MH
+
+    def bo(b):
+        if mo_tran and (b["duong"][1:2] == ["05_Ceiling"] or "Ceiling" in "/".join(b["duong"])): return True
+        return False
+
+    def vl(b):
+        v = b["vl"]
+        if b["tex"] is not None:                       # texture đã nướng sẵn ánh sáng: tự sáng một phần để giữ màu gốc
+            return dict(mat={"carpet": "Fabric", "tile": "Concrete"}.get(v, "Plastic"), emissive=nang_texture * sang ** 0.5)
+        if v.startswith("Diffuser"):
+            k = {"Diffuser": 1.0, "Diffuser_Dim": 0.55, "Diffuser_Failing": 0.9}[v] * sang
+            if v == "Diffuser_Failing" and chap_chon: k *= _chop(b["ten"], t)
+            if tat == "het" or b["ten"] in tat: k = 0.0
+            if k <= 0.02: return dict(mat="SmoothPlastic", emissive=0.0, col=(120, 112, 86))
+            return dict(mat="Neon", emissive=1.7 * k, light=((255, 236, 190), 24, 1.05 * k), shadow=False)
+        if v == "Unlit": return dict(mat="SmoothPlastic", emissive=0.0)
+        if v in ("Brass", "Socket"): return dict(mat="Metal")
+        return dict(mat="SmoothPlastic", emissive=0.08 * sang)
+    return MH.canh(BACKROOMS_GLB, bo=bo, vat_lieu=vl)
+
+
+def den_backrooms():
+    """[(tên, (x, y, z), loại)] của 37 đèn: loại Diffuser / Diffuser_Dim / Diffuser_Failing / Unlit (tắt sẵn)."""
+    import mo_hinh as MH
+    return [(b["ten"], tuple(np.round(b["T"] + b["R"] @ b["tam"], 2)), b["vl"]) for b in MH.nap(BACKROOMS_GLB)
+            if b["vl"].startswith("Diffuser") or b["vl"] == "Unlit"]
+
+
 # ====================================================================== ánh sáng gợi ý cho bối cảnh mới
 def anh_sang(ten):
-    """Lighting hợp với bối cảnh: "bien" (nắng biển trong, trời xanh), "rung" (nắng xuyên tán, sương xanh), "dem" (đêm phố)."""
+    """Lighting hợp với bối cảnh: "bien" (nắng biển trong, trời xanh), "rung" (nắng xuyên tán, sương xanh), "dem" (đêm phố),
+    "backrooms" (phòng vàng kín, chỉ có đèn huỳnh quang)."""
     from rbx3d import Lighting
     if ten == "bien":
         return Lighting("day", sun_dir=(0.35, 0.8, 0.5), hor=(196, 224, 246), zen=(40, 120, 215), haze=0.0025, haze_start=60, sat=1.12, clouds=0.45, exposure=0.88)
@@ -783,4 +836,8 @@ def anh_sang(ten):
                         hor=(178, 210, 186), zen=(70, 130, 170), haze=0.016, haze_start=14, sat=1.05, clouds=0.5)
     if ten == "dem":
         return Lighting("night", exposure=1.45)
+    if ten == "backrooms":                              # trong nhà kín, đèn huỳnh quang vàng, không nắng
+        return Lighting("indoor", sun_k=0.05, sky_amb=(255, 232, 170), sky_k=0.16, gnd_amb=(190, 160, 90), gnd_k=0.18,
+                        zen=(120, 108, 70), hor=(150, 136, 88), sky_k2=1.0, clouds=0.0, stars=0.0,
+                        haze=0.008, haze_start=14, exposure=1.0, sat=1.05)
     raise ValueError(ten)

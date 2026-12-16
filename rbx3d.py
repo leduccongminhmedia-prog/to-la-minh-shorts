@@ -749,6 +749,16 @@ def render(cam, lt, parts, ground="Grass", ground_color=None, ground_y=0.0, dof=
         s = (T[v0, u0] * (1 - fu) + T[v0, u0 + 1] * fu) * (1 - fv) + (T[v0 + 1, u0] * (1 - fu) + T[v0 + 1, u0 + 1] * fu) * fv
         a = s[:, 3:4]
         ALB[sl][m] = ALB[sl][m] * (1 - a) + (s[:, :3] ** 2.2) * a
+    # texture theo UV cho Part lưới có p.tex (mô hình .glb: giấy dán tường, thảm, trần...)
+    for i, y0, y1, x0, x1 in slices:
+        p = parts[i]
+        if p.shape != "mesh" or getattr(p, "tex", None) is None: continue
+        sl = (slice(y0, y1), slice(x0, x1)); m = ID[sl] == i
+        if not m.any(): continue
+        import luoi
+        Dm = D[sl][m]; Ol = ((O - p.c) @ p.R).astype(F); Dl = (Dm @ p.R.astype(F))
+        rgb, ok = luoi.mau_texture(p, Ol, Dl)
+        A = ALB[sl][m]; A[ok] = rgb[ok] * getattr(p, "tex_k", 1.0); ALB[sl][m] = A
     # -------- shading (geometry pixels, flattened)
     img = np.zeros((h, w, 3), F)
     gi = np.nonzero(geo)
