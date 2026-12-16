@@ -13,6 +13,7 @@ Có sẵn: máy quay theo tên cỡ cảnh (cam.py), động tác theo tên (chu
     python3 ep_mau.py ghep                         # nối hình + hiệu ứng âm thanh + nhạc (+ giọng, phụ đề nếu có)
     python3 kiem_tra.py mau_video.mp4 --khung mau_khung.txt
 
+Chế độ: lần đầu chạy sẽ hỏi làm cho Việt Nam hay châu Âu (che_do.py); CD["anh_sang"] là ánh sáng gợi ý của chế độ.
 Giọng: đặt GIONG=voice_final.wav PHU_DE=subs.json (do ghep_giong.py tạo) trước ghep. Giọng kể ngôi thứ nhất ở ngoài khung: miệng nhân vật không nhép.
 """
 import os, sys, subprocess, time
@@ -25,10 +26,13 @@ import cam as C
 import chuyen_dong as cd
 import dong_vat as dv
 import hieu_ung as hu
+import che_do
 
 FPS = int(os.environ.get("FPS", 30)); SCALE = float(os.environ.get("SCALE", 0.667)); SRES = int(os.environ.get("SRES", 1536))
 TAG = os.environ.get("TAG", "mau"); JOBS = int(os.environ.get("JOBS", os.cpu_count() or 2))
 GIONG = os.environ.get("GIONG"); PHU_DE = os.environ.get("PHU_DE")
+CD = che_do.lay()                                   # hỏi Việt Nam / châu Âu nếu chưa chọn
+if not sys.argv[1:2] == ["_worker"]: print("Chế độ:", CD["ten"])
 TUYET = Lighting("snow")
 
 

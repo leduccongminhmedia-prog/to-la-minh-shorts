@@ -13,7 +13,7 @@ def F(name, size):
 PLUM = (206, 32, 82)          # đỏ mận
 SUB_Y = 1240                  # thấp hơn giữa khung một chút (~65% chiều cao)
 MAXW = 4                      # tối đa 4 chữ, 1 dòng
-K = 1 / 1.15                  # giọng đã tăng tốc 1.15x
+K = 1 / 1.15                  # giọng đã tăng tốc 1.15x (chế độ Việt Nam); ghep_giong.py đặt lại theo chế độ
 
 def _sizes(n):
     m = math.ceil(n / MAXW); base, extra = divmod(n, m)

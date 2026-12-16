@@ -2,6 +2,11 @@
 
 Kho code và tài nguyên của kênh "Tớ Là Minh" (repo đang để Public). Quy trình đầy đủ: `SKILL.md`.
 
+**Mỗi tập chọn chế độ trước:** `python3 che_do.py` (hỏi 1 = Việt Nam, 2 = Châu Âu) hoặc `python3 che_do.py vn|eu`.
+Việt Nam: lời Việt, giọng + nhạc Numbers 1.15x. Châu Âu: lời Anh, giọng tốc độ gốc, nhạc nền rùng rợn tự làm.
+
+- `che_do.py` – chọn chế độ Việt Nam / châu Âu; lưu ở `che_do.txt` (không đưa lên repo)
+- `lam_nhac_kinh_di.py` – tự tổng hợp nhạc nền rùng rợn lặp vòng `assets/nhac_kinh_di.flac` (không bản quyền)
 - `ep_mau.py` – khuôn một tập (clip mẫu 10 giây: Minh, mèo, chó dưới tuyết), dựng song song, ghép
 - `cam.py` – máy quay theo tên cỡ cảnh (toàn cảnh … cận mặt) + kiểu máy (đẩy vào, trượt, kéo ra, giật zoom, rung), kiểm tra khung
 - `chuyen_dong.py` – ~50 động tác + 9 tư thế gọi bằng tên, đồ cầm tay, đặt tay vào một điểm
@@ -24,4 +29,4 @@ Kho code và tài nguyên của kênh "Tớ Là Minh" (repo đang để Public).
 - `hieu_ung_chu.py`, `subs.py` – chữ bật ra; phụ đề 1 dòng ≤4 chữ, từ khóa đỏ mận
 - `xem_thu.py` – vẽ bảng tra: `nhan_vat`, `ban_do`, `mat`, `dong_tac`, `dong_vat`, `hieu_ung`, `co_canh`, `tuoi`, `hong`, `dao_cu`, `cam_tay`
 - `nhap_sfx_that.py` – nhập thêm âm thật từ repo GitHub
-- `assets/` – nhạc `numbers.mp3` (không phải của kênh), bảng ảnh `bang_*.jpg`, `sfx/`, `sfx_that/` (nguồn và giấy phép trong `NGUON.md`, `giay_phep/`)
+- `assets/` – nhạc `numbers.mp3` (không phải của kênh), `nhac_kinh_di.flac` (tự làm), bảng ảnh `bang_*.jpg`, `sfx/`, `sfx_that/` (nguồn và giấy phép trong `NGUON.md`, `giay_phep/`)

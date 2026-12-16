@@ -3,7 +3,7 @@
     python3 kiem_tra.py video.mp4 [--phu_de subs.json] [--giong voice_final.wav]
 
 Kiểm: khung 1080x1920 dọc, fps, độ dài; âm lượng (trung bình, đỉnh); khung lặp; phụ đề (≤4 chữ, không dấu câu,
-không cụm quá ngắn/chồng nhau, còn dấu thanh); phụ đề khớp tiếng nói (cụm không có tiếng / tiếng nói không có chữ).
+không cụm quá ngắn/chồng nhau; chế độ Việt Nam: còn dấu thanh, châu Âu: phụ đề là tiếng Anh); phụ đề khớp tiếng nói (cụm không có tiếng / tiếng nói không có chữ).
 In "OK" hoặc "LỖI" từng mục; mã thoát 1 nếu có lỗi.
 """
 import argparse, json, os, re, subprocess, sys
@@ -11,6 +11,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import subs as SB
+import che_do
 
 loi = []
 def bao(ok, ten, chi_tiet=""):
@@ -30,7 +31,8 @@ def main():
     ap.add_argument("--dai", type=float, help="độ dài mong muốn (giây)")
     ap.add_argument("--khung", help="file cảnh báo khung hình do ep_mau.py ghi (cam.kiem_khung từng cảnh)")
     a = ap.parse_args()
-    print("Kiểm tra", a.video)
+    cd = che_do.lay()
+    print("Kiểm tra", a.video, "| chế độ", cd["ten"])
     j = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
                                    "-of", "json", a.video], capture_output=True, text=True, check=True).stdout)
     v = [s for s in j["streams"] if s["codec_type"] == "video"][0]; aud = [s for s in j["streams"] if s["codec_type"] == "audio"]
@@ -60,7 +62,12 @@ def main():
         bao(not ngan, "cụm không quá ngắn (<0,25 giây)", ", ".join(ngan[:3]))
         bao(not chong, "cụm không chồng nhau", ", ".join(chong[:3]))
         bao(not sao, "dấu * từ khóa đủ cặp", ", ".join(sao[:3]))
-        bao(any(ch in "áàảãạâêôơưăđ" for c in S for ch in c[2].lower()), "còn dấu tiếng Việt")
+        dau_viet = "áàảãạâấầẩẫậêếềểễệôốồổỗộơớờởỡợưứừửữựăắằẳẵặđéèẻẽẹíìỉĩịóòỏõọúùủũụýỳỷỹỵ"
+        if cd["ngon_ngu"] == "vi":
+            bao(any(ch in dau_viet for c in S for ch in c[2].lower()), "còn dấu tiếng Việt")
+        else:
+            viet = [c[2] for c in S if any(ch in dau_viet for ch in c[2].lower())]
+            bao(not viet, "phụ đề là tiếng Anh (không lẫn tiếng Việt)", ", ".join(viet[:3]))
         bao(all(c[1] <= dur + 0.05 for c in S), "phụ đề không quá cuối video")
         if a.giong:
             sp, hop = tieng_noi(a.giong)

@@ -2,22 +2,26 @@
 
     python3 ghep_giong.py --giong giong.mp3 --loi loi_doc.txt --ra thu_muc [--dai 55.5] [--toc 1.15]
 
+Chế độ (che_do.py): Việt Nam = giọng 1.15x, đếm âm tiết mỗi chữ 1; Châu Âu = giọng giữ tốc độ gốc, đếm âm tiết tiếng Anh.
+--toc ghi đè tốc độ của chế độ.
+
 loi_doc.txt: mỗi câu một dòng, có giây bắt đầu trên video. Hai kiểu đều được:
     01 |   0.0 →   1.6 | Ở *thị* *trấn* này,
     12.8 | Bên *hè*, kem chưa kịp cầm đã *chảy*.
   *từ* = từ khóa đỏ mận; "/" = ngắt cụm phụ đề thủ công; dòng bắt đầu bằng # bị bỏ qua.
   Thêm "[-]" cuối câu nếu câu đó không cần phụ đề (đã có chữ trên màn hình).
 
-Ra: thu_muc/voice_final.wav (giọng 1.15x, cao giọng theo, đặt đúng mốc), thu_muc/subs.json, thu_muc/bao_cao.txt.
+Ra: thu_muc/voice_final.wav (giọng theo tốc độ của chế độ, cao giọng theo, đặt đúng mốc), thu_muc/subs.json, thu_muc/bao_cao.txt.
 Cách khớp (mình không nghe được lời): tìm các đoạn nói bằng silencedetect, rồi chia đoạn cho câu theo số âm tiết
-(tiếng Việt: mỗi chữ = 1 âm tiết) bằng quy hoạch động. Luôn đọc bao_cao.txt; câu nào lệch thì sửa MOC_TAY.
+(tiếng Việt: mỗi chữ = 1 âm tiết; tiếng Anh: ước lượng theo nguyên âm) bằng quy hoạch động. Luôn đọc bao_cao.txt; câu nào lệch thì sửa MOC_TAY.
 """
-import argparse, json, os, re, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 import numpy as np
 from scipy.io import wavfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import subs as SB
+import che_do
 
 PUNCT_BREAK = ",.;:!?…"
 
@@ -36,7 +40,7 @@ def doc_loi(path):
 
 
 def am_tiet(text):
-    return max(1, len([w for w in re.sub(r"[*/|]", " ", text).split() if any(c.isalnum() for c in w)]))
+    return che_do.am_tiet(text)
 
 
 def doan_noi(wav, db=-35, d=0.25):
@@ -94,16 +98,22 @@ def chia_chu(text, durs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--giong", required=True); ap.add_argument("--loi", required=True); ap.add_argument("--ra", required=True)
-    ap.add_argument("--dai", type=float, default=None); ap.add_argument("--toc", type=float, default=1.15)
+    ap.add_argument("--dai", type=float, default=None); ap.add_argument("--toc", type=float, default=None, help="mặc định theo chế độ (VN 1.15, châu Âu 1.0)")
     ap.add_argument("--db", type=float, default=-35); ap.add_argument("--lang", type=float, default=0.25)
     ap.add_argument("--khoang_cau", type=float, default=0.15, help="giây nghỉ tối thiểu giữa hai câu")
     ap.add_argument("--ngat_trong_cau", type=float, default=0.20, help="khoảng lặng tối đa trong một câu (giây, file gốc)")
     a = ap.parse_args()
-    os.makedirs(a.ra, exist_ok=True); K = 1 / a.toc
+    cd = che_do.lay()
+    if a.toc is None: a.toc = cd["toc_giong"]
+    print(f"Chế độ: {cd['ten']} | giọng {a.toc}x")
+    os.makedirs(a.ra, exist_ok=True); K = 1 / a.toc; SB.K = K
     loi = doc_loi(a.loi)
     vo = os.path.join(a.ra, "vo.wav"); vo2 = os.path.join(a.ra, "vo_nhanh.wav")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", a.giong, "-vn", "-ac", "1", "-ar", "44100", vo], check=True)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", vo, "-af", f"asetrate=44100*{a.toc},aresample=44100", vo2], check=True)
+    if abs(a.toc - 1) > 1e-6:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", vo, "-af", f"asetrate=44100*{a.toc},aresample=44100", vo2], check=True)
+    else:
+        shutil.copyfile(vo, vo2)
     segs = doan_noi(vo, a.db, a.lang)
     groups = chia_doan(segs, [am_tiet(l["text"]) for l in loi])
     sr, v = wavfile.read(vo2); v = v.astype(np.float32) / 32768
@@ -132,7 +142,7 @@ def main():
     wavfile.write(os.path.join(a.ra, "voice_final.wav"), sr, (np.clip(out[:int(dai * sr)], -1, 1) * 32767).astype(np.int16))
     S = SB.build(lines, [])
     json.dump(S, open(os.path.join(a.ra, "subs.json"), "w"), ensure_ascii=False)
-    head = [f"Giọng: {len(segs)} đoạn nói, {len(loi)} câu. Phụ đề: {len(S)} cụm, nhiều nhất {max(len(c[2].split()) for c in S)} chữ."]
+    head = [f"Chế độ: {cd['ten']}, giọng {a.toc}x. Giọng: {len(segs)} đoạn nói, {len(loi)} câu. Phụ đề: {len(S)} cụm, nhiều nhất {max(len(c[2].split()) for c in S)} chữ."]
     open(os.path.join(a.ra, "bao_cao.txt"), "w").write("\n".join(head + rep) + "\n")
     print("\n".join(head + rep))
 

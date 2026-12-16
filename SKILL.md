@@ -1,6 +1,6 @@
 ---
 name: "nguoi-hop-story-shorts"
-description: "Làm video Shorts dọc kể chuyện người hộp kiểu Roblox cho kênh Tớ Là Minh bằng Python: ~50 động tác, 15 con vật, 46 biểu cảm, nhân vật không xuyên nhau/xuyên nhà, không trùng màu với đồ vật, trẻ con thu nhỏ theo tuổi, đồ hỏng khác hẳn đồ lành, máy quay theo cỡ cảnh, giọng kể ngôi thứ nhất, nhạc Numbers, không đoạn kết."
+description: "Làm video Shorts dọc kể chuyện người hộp kiểu Roblox cho kênh Tớ Là Minh bằng Python: ~50 động tác, 15 con vật, 46 biểu cảm, nhân vật không xuyên nhau/xuyên nhà, không trùng màu với đồ vật, trẻ con thu nhỏ theo tuổi, đồ hỏng khác hẳn đồ lành, máy quay theo cỡ cảnh, giọng kể ngôi thứ nhất, không đoạn kết; mỗi tập chọn chế độ Việt Nam (lời Việt, nhạc Numbers) hoặc châu Âu (lời Anh, kinh dị hồi hộp, nhạc nền tự làm)."
 ---
 
 # Người hộp 3D Story Shorts
@@ -14,8 +14,37 @@ git clone --depth 1 https://github.com/leduccongminhmedia-prog/to-la-minh-shorts
 ```
 Làm việc **ngay trong thư mục `tlm`**. Sửa code thì gửi file (hoặc zip) cho người dùng đưa lên repo (phiên này không đẩy lên GitHub được).
 
+## 0a. Chọn chế độ: Việt Nam hay châu Âu (BẮT BUỘC, đầu mỗi tập)
+
+Trước kịch bản, **hỏi người dùng** (AskUserQuestion, 2 lựa chọn): *"Video này làm cho Việt Nam hay châu Âu?"*. Tin nhắn đã nói rõ thì không hỏi lại. Rồi chạy trong `tlm`:
+```
+python3 che_do.py vn     # Việt Nam
+python3 che_do.py eu     # châu Âu
+```
+Lựa chọn lưu ở `che_do.txt` (không đưa lên repo, nên lần lấy repo sau sẽ hỏi lại). Chưa chọn thì `ghep_giong.py`, `hoan_thien.py`, `kiem_tra.py`, `epN.py` dừng và báo "CHƯA CHỌN CHẾ ĐỘ"; chạy trong terminal thì tự hỏi 1/2. Đặt `CHE_DO=vn|eu` để ghi đè một lệnh. Trong `epN.py` có sẵn `CD` (cấu hình chế độ), `CD["anh_sang"]` là ánh sáng gợi ý.
+
+| | Việt Nam (`vn`) | Châu Âu (`eu`) |
+|---|---|---|
+| Lời, phụ đề, chữ trên hình | Tiếng Việt có dấu | Tiếng Anh |
+| Mở đầu (BẮT BUỘC 1) | "Ở thế giới này, …", "Ở cái xã hội này, …", "Ở cái cuộc sống này, …", "Ở thị trấn này, …" | "In this town, …", "In this world, …", "In this house, …", "In this school, …", "In this city, …" |
+| Giọng | 1.15x cao giọng theo | Tốc độ gốc (chậm, trầm) |
+| Nhạc | `numbers.mp3` 1.15x | `nhac_kinh_di.flac` (tự tổng hợp, không bản quyền), tốc độ gốc |
+| Thể loại | Hài, luật lạ | Luật lạ + rùng rợn hồi hộp |
+| Đếm âm tiết (chia giọng/phụ đề) | Mỗi chữ 1 âm tiết | Ước lượng tiếng Anh |
+| Ánh sáng gợi ý | `day` | `night` / `indoor` |
+| Tiêu đề, mô tả, hashtag | Tiếng Việt | Tiếng Anh |
+
+**Riêng châu Âu:**
+- Rùng rợn kiểu hồi hộp: tiếng động lạ, thứ gì đó sau lưng, đèn chập chờn, cửa tự mở, cú lật bất ngờ. **Không máu me, không cảnh ghê** (giữ quảng cáo); không làm kiểu trẻ con.
+- Đêm và trong nhà vẫn phải thấy rõ mặt (BẮT BUỘC 17): đặt nhân vật gần đèn, thêm `light=`.
+- Mỗi tập luật lạ, bối cảnh, cú lật **khác hẳn** nhau; không chỉ thay lời trên cùng một khuôn.
+- Chỉ dùng nhạc nền của repo hoặc nhạc người dùng tự có quyền dùng; không lấy nhạc ngoài. Muốn nhạc khác cho series mới: `python3 lam_nhac_kinh_di.py --seed <số> --tong <A|C|D|E…>` (ghi đè `assets/nhac_kinh_di.flac`, hoặc `--ra` file khác rồi `hoan_thien.py --nhac`).
+- Câu tiếng Anh ngắn, từ dễ; từ khóa đỏ mận vẫn đánh `*từ*`.
+
 | File | Dùng làm gì |
 |---|---|
+| `che_do.py` | **Chọn chế độ** Việt Nam / châu Âu (mục 0a); các file khác đọc cấu hình từ đây |
+| `lam_nhac_kinh_di.py` | Tự tổng hợp nhạc nền rùng rợn lặp vòng cho chế độ châu Âu |
 | `ep_mau.py` | **Khuôn một tập** (clip mẫu 10 giây Minh + mèo + chó dưới tuyết). Chép thành `epN.py` |
 | `cam.py` | Máy quay theo **tên cỡ cảnh** + kiểu máy, tự đặt mắt ở 40%, `kiem_khung()` (mục A2) |
 | `chuyen_dong.py` | **~50 động tác + 9 tư thế** gọi bằng tên, đồ cầm tay, đặt tay vào điểm (mục B3) |
@@ -54,10 +83,10 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 
 ## BẮT BUỘC (kiểm tra trước khi giao)
 
-1. **Mở đầu**: câu đầu bắt đầu bằng **"Ở thế giới này, …"**, **"Ở cái xã hội này, …"**, **"Ở cái cuộc sống này, …"** hoặc **"Ở thị trấn này, …"**, nêu luật lạ ngay trong câu. Mở đầu khác thì sửa và báo.
+1. **Mở đầu**: câu đầu bắt đầu bằng một câu mở đầu của chế độ (mục 0a; Việt Nam: **"Ở thế giới này, …"**, **"Ở cái xã hội này, …"**, **"Ở cái cuộc sống này, …"**, **"Ở thị trấn này, …"**; châu Âu: **"In this town, …"**, …), nêu luật lạ ngay trong câu. Mở đầu khác thì sửa và báo.
 2. **Không có đoạn kết logo, không câu kêu gọi follow ở cuối**: video kết thúc ngay ở cú lật.
-3. **Nhạc Numbers** luôn có, 1.15x cao giọng theo (`hoan_thien.py` tự làm). Không thay nhạc khác.
-4. **Giọng đọc** 1.15x cao giọng theo (`asetrate`; `ghep_giong.py` tự làm).
+3. **Nhạc theo chế độ** luôn có (`hoan_thien.py` tự chọn): Việt Nam = Numbers 1.15x cao giọng theo; châu Âu = `nhac_kinh_di.flac` tốc độ gốc. Không thay nhạc khác.
+4. **Giọng đọc theo chế độ** (`ghep_giong.py` tự làm): Việt Nam 1.15x cao giọng theo (`asetrate`); châu Âu giữ tốc độ gốc.
 5. **Phụ đề**: 1 dòng, ≤4 chữ, từ khóa **đỏ mận (206, 32, 82)**, y ≈ 1240, **không dấu câu**. Không dùng chữ vàng.
 6. **Đồ họa chân thật, không chói**: `REAL=1` (mặc định). Không tăng độ rực, không bloom mạnh. Tuyết: `Lighting("snow")` + `ground="Snow"`.
 7. **Nhân vật chính luôn là `minh()`** (hoặc `cd.minh_dong()`), trang phục cố định: hoodie đen, quần đen túi hộp, giày trắng, tóc đen nhọn rối, vương miện vàng, tay chân khối vuông, miếng vá chữ "M". Không đổi trang phục, không logo Roblox.
@@ -77,32 +106,33 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 21. **Tay chạm đồ thật** (B13): đẩy, kéo, cầm, gõ thì tay chạm vật (dời người sát vật hoặc `them=cd.tay_toi(điểm)`).
 22. **Nhân vật phụ giữ nguyên cả tập** (B14): cùng một người thì cùng `look`, cùng `tuoi` từ đầu tới cuối.
 23. **Không thương hiệu thật**: không logo, tên hãng, quán thật, nhân vật có bản quyền, người thật trên biển hiệu / màn hình (máy báo ngay khi tạo chữ); tự đặt tên.
-24. **Chữ trên hình đọc được**: biển, màn hình quan trọng chữ cao ≥ 30 px trên khung 1080×1920, tiếng Việt có dấu, không nằm vùng phụ đề (55–74%).
+24. **Chữ trên hình đọc được**: biển, màn hình quan trọng chữ cao ≥ 30 px trên khung 1080×1920, đúng ngôn ngữ của chế độ (Việt Nam: tiếng Việt có dấu; châu Âu: tiếng Anh), không nằm vùng phụ đề (55–74%).
 25. **Âm khớp hình** (B14): tiếng bước chân, tiếp đất, ngã, vỗ tay, búa đập lệch khung va chạm không quá 2 khung; đặt bằng `cd.am_thanh(T0, động_tác)`.
 26. **Động tác thật**: dùng động tác của `chuyen_dong.py` (bàn chân bám đất, không trượt, không lơ lửng, có dồn trọng tâm và chuyển động nhỏ khi đứng); muốn nhân vật dịch chỗ thì dùng động tác đi/chạy/đẩy (`_tien` tự khớp bước chân), không kéo `base` trượt bằng tay khi chân đứng yên.
 
 ## Nguyên tắc
 
 - Truyện phải mới: giữ được *ý tưởng* từ video mẫu, nhưng nhân vật, tình huống, lời, kết phải khác. Video mẫu kênh khác: nhắc rủi ro reup một lần.
-- Giọng do người dùng làm (ElevenLabs, "Nhật Phong"). Mình không nghe được: căn theo khoảng lặng, đo bằng `kiem_tra.py`, nhờ người dùng nghe câu lệch.
+- Giọng do người dùng làm (ElevenLabs; Việt Nam: "Nhật Phong"; châu Âu: giọng tiếng Anh người dùng chọn). Mình không nghe được: căn theo khoảng lặng, đo bằng `kiem_tra.py`, nhờ người dùng nghe câu lệch.
 
 ## Quy trình một tập (tạo task list)
 
-1. **Kịch bản + danh sách cảnh** (A). Người dùng nói "làm luôn" thì làm luôn.
+0. **Hỏi chế độ** Việt Nam / châu Âu và chạy `che_do.py` (mục 0a).
+1. **Kịch bản + danh sách cảnh** (A), viết bằng ngôn ngữ của chế độ. Người dùng nói "làm luôn" thì làm luôn.
 2. Lấy repo, chép `ep_mau.py` → `epN.py`, viết cảnh mới: chọn động tác/con vật/hiệu ứng/cỡ cảnh **theo tên** từ bảng ảnh.
 3. **Xem thử** 10–20 khung: `SCALE=0.3 SRES=768 python3 epN.py sheet k:t …` — lệnh in luôn kiểm cả tập (liền mạch, nhân vật phụ, âm khớp hình) và cảnh báo từng khung (khung, xuyên, trùng màu, che mặt, mặt tối, chân đất, ngồi ghế, tay chạm, chữ). Mọi dòng "phải sửa" sửa hết trước khi dựng. Sửa lún/lơ lửng, che mặt, cắt đầu, quay lưng, con vật che người, vị trí bị đẩy.
 4. **Bản xem nhanh**: `TAG=nhap FPS=12 SCALE=0.35 SRES=768 python3 epN.py render && … ghep`, gửi người dùng.
 5. **Bản thật**: `python3 epN.py render` (B1; tự tắt các luật chỉ-báo-lỗi `KIEM=0` vì đã sửa ở bước 3–4, luật chống xuyên vẫn chạy). Chạy nền, chờ bằng `sleep` ≤ 9 phút mỗi lần; bị dừng thì chạy lại, đoạn xong được giữ.
 6. **Giao bản chưa giọng** + `loi_doc.txt` (`số | giây → giây | lời`, dán trong khối code).
 7. **Người dùng gửi giọng** → `ghep_giong.py` (C) → chỉnh cảnh có câu tràn → dựng lại cảnh Minh nói với `GIONG=…` → `GIONG=… PHU_DE=… python3 epN.py ghep`.
-8. **`kiem_tra.py … --khung epN_khung.txt`** (F) + xem 5–8 khung, gửi bằng SendUserFile kèm lời đọc. Gợi ý 3 tiêu đề, mô tả, hashtag.
+8. **`kiem_tra.py … --khung epN_khung.txt`** (F) + xem 5–8 khung, gửi bằng SendUserFile kèm lời đọc. Gợi ý 3 tiêu đề, mô tả, hashtag bằng ngôn ngữ của chế độ.
 
 ## A. Kịch bản
 
 - Khung: mở đầu (BẮT BUỘC 1) → luật lệ → ví dụ hài (2–3) → Minh → biến cố → cao trào → **cú lật gắn với Minh** → hết.
 - **Cảnh đầu (1–2 giây)**: thấy ngay Minh và luật lạ bằng hình, máy đang đẩy vào; không mở bằng phong cảnh trống.
 - Cứ 2–3 cảnh có một trò hài bằng hình: ngã (`nga_sap`, `nga_ngua`, `truot_chan`), giật mình + `!`, con vật phản ứng, nổ, vạch tốc độ.
-- Video 40 giây–2 phút; cảnh 1,2–3 giây, không quá 4 giây. Lời ~0,175 giây/âm tiết sau tăng tốc (+0,3 giây mỗi dấu phẩy).
+- Video 40 giây–2 phút; cảnh 1,2–3 giây, không quá 4 giây. Lời ~0,175 giây/âm tiết sau tăng tốc (Việt Nam) hoặc ~0,22 giây/âm tiết tiếng Anh (châu Âu), +0,3 giây mỗi dấu phẩy.
 - Mỗi cảnh ghi: `#số | giây | bối cảnh | cỡ cảnh + kiểu máy | Minh: động tác + biểu cảm | con vật | hiệu ứng | âm thanh | lời`.
 - **Series**: HUD trên cùng (tên series trái, "Tập N" đỏ mận phải); tập giữa kết bằng câu hỏi + "Còn tiếp…".
 
@@ -372,18 +402,18 @@ SFX += cd.am_thanh(START[0], "di", dai=1.6, ten_am={"buoc": "buoc"})  # tiếng 
 python3 ghep_giong.py --giong giong.mp3 --loi loi_doc.txt --ra out [--dai <giây>]
 ```
 - `loi_doc.txt`: `số | giây → giây | lời`; `*từ*` = từ khóa đỏ mận; `/` = ngắt cụm; `[-]` cuối câu = không phụ đề.
-- Ra `voice_final.wav`, `subs.json`, `bao_cao.txt`. Câu "TRÀN" > 0,3 giây vào cảnh có hành động: kéo dài cảnh hoặc dời hành động; số đoạn ít hơn số câu thì giảm `--lang` hoặc gộp câu.
+- Tốc độ giọng và cách đếm âm tiết lấy theo chế độ (`--toc` để ghi đè). Ra `voice_final.wav`, `subs.json`, `bao_cao.txt`. Câu "TRÀN" > 0,3 giây vào cảnh có hành động: kéo dài cảnh hoặc dời hành động; số đoạn ít hơn số câu thì giảm `--lang` hoặc gộp câu.
 
 ## D. Ghép cuối
 
-`GIONG=out/voice_final.wav PHU_DE=out/subs.json python3 epN.py ghep`: nối hình, trộn âm thanh, phụ đề, nhạc Numbers 1.15x, giọng nén nhẹ, `alimiter level=0`; còn ghi `epN_khung.txt` (cảnh báo khung).
+`GIONG=out/voice_final.wav PHU_DE=out/subs.json python3 epN.py ghep`: nối hình, trộn âm thanh, phụ đề, nhạc theo chế độ, giọng nén nhẹ, `alimiter level=0`; còn ghi `epN_khung.txt` (cảnh báo khung).
 
 ## F. Kiểm tra trước khi giao & lỗi đã gặp
 
 ```
 python3 kiem_tra.py epN_video.mp4 --phu_de out/subs.json --giong out/voice_final.wav --dai <giây> --khung epN_khung.txt
 ```
-Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luật phụ đề, phụ đề ↔ tiếng nói, **khung hình** (đầu sát mép, mặt đè phụ đề). Rồi tự xem 5–8 khung (và hết cảnh báo "TRÙNG MÀU (phải sửa)"): Minh đúng trang phục, có động tác, biểu cảm đúng lời, miệng không nhép theo giọng kể, chân chạm đất, con vật không che mặt, đủ sáng; câu đầu đúng mở đầu; không đoạn kết.
+Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luật phụ đề, ngôn ngữ phụ đề đúng chế độ, phụ đề ↔ tiếng nói, **khung hình** (đầu sát mép, mặt đè phụ đề). Rồi tự xem 5–8 khung (và hết cảnh báo "TRÙNG MÀU (phải sửa)"): Minh đúng trang phục, có động tác, biểu cảm đúng lời, miệng không nhép theo giọng kể, chân chạm đất, con vật không che mặt, đủ sáng; câu đầu đúng mở đầu; không đoạn kết.
 
 Lỗi đã gặp:
 - Hai nhân vật ±1,5 với máy gần → một người ra khỏi khung → ±2,2, khung rộng hơn (`span`) hoặc `C.hai_nguoi()`.

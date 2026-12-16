@@ -1,7 +1,9 @@
-"""hoan_thien.py - một lệnh ra video cuối: hình + phụ đề + giọng + hiệu ứng âm thanh + nhạc Numbers (1.15x).
+"""hoan_thien.py - một lệnh ra video cuối: hình + phụ đề + giọng + hiệu ứng âm thanh + nhạc nền theo chế độ.
+
+Chế độ (che_do.py): Việt Nam = nhạc Numbers 1.15x; Châu Âu = nhạc nền rùng rợn tự làm (assets/nhac_kinh_di.flac), tốc độ gốc.
 
     python3 hoan_thien.py --hinh hinh.mp4 --ra video.mp4 [--giong voice_final.wav] [--phu_de subs.json]
-                          [--sfx sfx.wav] [--nhac assets/numbers.mp3] [--crf 20]
+                          [--sfx sfx.wav] [--nhac file_nhac] [--toc_nhac 1.15] [--crf 20]
 
 - Không có --giong: chỉ nhạc + hiệu ứng (bản chưa có giọng).
 - Phụ đề vẽ bằng subs.py (1 dòng, ≤4 chữ, từ khóa đỏ mận, không dấu câu). Hình 3D không phải dựng lại.
@@ -13,6 +15,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import subs as SB
+import che_do
 
 
 def probe(path):
@@ -40,12 +43,14 @@ def chen_phu_de(src, dst, subs, crf):
     return n
 
 
-def tron_am(video, out, dur, giong=None, sfx=None, nhac=None):
+def tron_am(video, out, dur, giong=None, sfx=None, nhac=None, toc_nhac=1.15):
     ins = ["-i", video]; fc = []; mix = []
     k = 1
     if nhac:
         ins += ["-stream_loop", "-1", "-i", nhac]
-        fc.append(f"[{k}:a]atrim=0:{dur * 1.15:.3f},asetpts=N/SR/TB,asetrate=48000*1.15,aresample=44100,atrim=0:{dur:.3f},asetpts=N/SR/TB,"
+        f = toc_nhac
+        doi = f"aresample=48000,asetrate=48000*{f},aresample=44100," if abs(f - 1) > 1e-6 else "aresample=44100,"
+        fc.append(f"[{k}:a]atrim=0:{dur * f:.3f},asetpts=N/SR/TB,{doi}atrim=0:{dur:.3f},asetpts=N/SR/TB,"
                   f"aformat=sample_rates=44100:channel_layouts=stereo,volume=0.42,afade=t=in:st=0:d=0.3,afade=t=out:st={max(dur - 1.5, 0):.3f}:d=1.5[m]")
         k += 1
     if giong:
@@ -72,15 +77,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hinh", required=True); ap.add_argument("--ra", required=True)
     ap.add_argument("--giong"); ap.add_argument("--phu_de"); ap.add_argument("--sfx")
-    ap.add_argument("--nhac", default=os.path.join(HERE, "assets", "numbers.mp3")); ap.add_argument("--khong_nhac", action="store_true")
+    ap.add_argument("--nhac", default=None, help="mặc định theo chế độ"); ap.add_argument("--khong_nhac", action="store_true")
+    ap.add_argument("--toc_nhac", type=float, default=None, help="mặc định theo chế độ (VN 1.15, châu Âu 1.0)")
     ap.add_argument("--crf", type=int, default=20)
     a = ap.parse_args()
+    cd = che_do.lay()
+    if a.nhac is None: a.nhac = cd["nhac"]
+    if a.toc_nhac is None: a.toc_nhac = cd["toc_nhac"]
+    if not a.khong_nhac and not os.path.exists(a.nhac): raise SystemExit(f"Không thấy file nhạc {a.nhac}")
+    print(f"Chế độ: {cd['ten']} | nhạc {os.path.basename(a.nhac) if not a.khong_nhac else 'không'} {a.toc_nhac}x")
     dur = probe(a.hinh)[3]; src = a.hinh
     if a.phu_de:
         subs = [tuple(s) for s in json.load(open(a.phu_de))]
         tmp = a.ra + ".pd.mp4"; n = chen_phu_de(a.hinh, tmp, subs, a.crf); src = tmp
         print(f"phụ đề: {len(subs)} cụm trên {n} khung")
-    tron_am(src, a.ra, dur, a.giong, a.sfx, None if a.khong_nhac else a.nhac)
+    tron_am(src, a.ra, dur, a.giong, a.sfx, None if a.khong_nhac else a.nhac, a.toc_nhac)
     if src != a.hinh: os.remove(src)
     print("->", a.ra, f"({dur:.2f} giây)")
 
