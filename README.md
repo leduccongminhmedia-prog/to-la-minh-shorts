@@ -29,4 +29,6 @@ Việt Nam: lời Việt, giọng + nhạc Numbers 1.15x. Châu Âu: lời Anh, 
 - `hieu_ung_chu.py`, `subs.py` – chữ bật ra; phụ đề 1 dòng ≤4 chữ, từ khóa đỏ mận
 - `xem_thu.py` – vẽ bảng tra: `nhan_vat`, `ban_do`, `mat`, `dong_tac`, `dong_vat`, `hieu_ung`, `co_canh`, `tuoi`, `hong`, `dao_cu`, `cam_tay`
 - `nhap_sfx_that.py` – nhập thêm âm thật từ repo GitHub
+- `quai_vat.py` – quái vật từ mô hình 3D thật (`assets/quai_vat/*.glb`): `ke_bat_song` (Backrooms Signal), `smiler`; 10 động tác, khung xương theo khúc
+- `luoi.py`, `luoi_c.c` – vẽ lưới tam giác cho mô hình .glb (cắt tia bằng C, tự biên dịch lần đầu, cần gcc)
 - `assets/` – nhạc `numbers.mp3` (không phải của kênh), `nhac_kinh_di.flac` (tự làm), bảng ảnh `bang_*.jpg`, `sfx/`, `sfx_that/` (nguồn và giấy phép trong `NGUON.md`, `giay_phep/`)

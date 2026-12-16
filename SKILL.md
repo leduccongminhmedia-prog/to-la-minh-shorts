@@ -63,7 +63,9 @@ Lựa chọn lưu ở `che_do.txt` (không đưa lên repo, nên lần lấy rep
 | `sfx.py` | ~125 hiệu ứng tổng hợp + 127 âm thật, `sfx.mix()` (B8) |
 | `subs.py`, `hieu_ung_chu.py`, `xem_thu.py` | Phụ đề; chữ/emoji bật ra; bảng xem thử |
 | `giangho/` | **4 nhân vật giang hồ mạng** dựng sẵn (Huấn Hoa Hòe, Khá Quá Nhỉ, Phú Loe, Trường Nhỏ; tên hư cấu): xăm quấn kín tay, vòng cổ, trang sức 3D, tiểu sử từng người (B6b) |
-| `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/` |
+| `quai_vat.py` | **Quái vật từ mô hình 3D thật** (`assets/quai_vat/*.glb`): `ke_bat_song`, `smiler`; khung xương theo khúc, 10 động tác (mục B15) |
+| `luoi.py`, `luoi_c.c` | Vẽ lưới tam giác (`shape="mesh"`) cho mô hình .glb; C tự biên dịch lần đầu (cần gcc) |
+| `assets/` | `numbers.mp3`, **bảng tra bằng ảnh** `bang_*.jpg`, `sfx/`, `sfx_that/`, `quai_vat/` (mô hình .glb + ảnh 6 góc) |
 
 Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `assets/sfx_that/` khi repo công khai và tự quyết giữ; không nhắc lại. Không đưa giọng chưa đăng, mật khẩu, khóa API lên repo.
 
@@ -79,6 +81,7 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 | `assets/bang_cam_tay.jpg` | Minh cầm từng đồ cầm tay (13 cũ + 10 mới) |
 | `assets/bang_tuoi.jpg` | 6 cỡ tuổi (em bé → người lớn to) đứng trước cửa nhà |
 | `assets/bang_hong.jpg` | Nhà, cửa hàng, ô tô, cây/đèn/ghế: LÀNH và HỎNG 0,3 / 0,6 / 1,0 + nhà đang sập |
+| `assets/bang_quai_vat.jpg` | 2 quái vật × 10 động tác, Minh đứng cạnh để thấy tỉ lệ |
 | `assets/bang_nhan_vat.jpg`, `bang_ban_do.jpg`, `bang_bieu_cam_minh.jpg`, `bang_bieu_cam_d.jpg` | Nhân vật phụ, bối cảnh, 46 biểu cảm của Minh (tên Anh / Việt), biểu cảm mặt tròn |
 
 ## BẮT BUỘC (kiểm tra trước khi giao)
@@ -395,6 +398,23 @@ SFX += cd.am_thanh(START[4] + 0.2, "nga_ngua", dai=1.4)            # "bet" đún
 SFX += cd.am_thanh(START[0], "di", dai=1.6, ten_am={"buoc": "buoc"})  # tiếng từng bước chân
 ```
 - **Nhìn đúng chỗ**: `**dien.nhin(t, [(0, dau_meo), (0.9, cam.pos)])` (điểm cố định, hàm t → điểm, hoặc None), đầu quay mượt 0,25 giây.
+
+## B15. Quái vật: `quai_vat.py`
+
+```python
+import quai_vat as qv
+P += qv.quai_vat("smiler", (-3, 0, -14), yaw=15, dong="nghieng_dau", t=T)              # đứng nghiêng đầu nhìn
+P += qv.quai_vat("ke_bat_song", (5, 0, -15), yaw=-20, dong="gio_vuot", t=T - START[3])  # giơ 4 tay vuốt
+an = {}; P += qv.quai_vat("smiler", B, yaw=180, dong="di", t=T, anchors=an)             # đi tới (tự tiến theo t)
+```
+- **Có sẵn**: `ke_bat_song` (Kẻ Bắt Sóng / Backrooms Signal: đầu tivi mắt đỏ, 4 tay vuốt, cao 9 stud), `smiler` (đầu hộp đen cười nhe răng, cao 8,6 stud). Cao hơn Minh (~5,4) cho đáng sợ; đổi bằng `cao=`.
+- **Động tác** (`qv.DONG_TAC`): `dung`, `tho_manh`, `nghieng_dau`, `nhin_trom` (ló người ra từ sau cột/cửa), `di`, `chay` (tự tiến; `tien=False` để đứng tại chỗ), `gio_vuot`, `lao_toi`, `ru_tay`, `cui_xuong`. Lúc nào cũng có lớp sống (thở, đầu lắc nhẹ, móng co giật). Chỉnh thêm từng khớp: `khop={"Head": (rx, ry, rz)}` (độ; tên khớp: Torso, Head, Left/Right Leg, Shin, Foot, Arm, Forearm, Hand; Kẻ Bắt Sóng có Upper/Lower Arm).
+- **Điểm neo** (`anchors={}`): `dau`, `mat` (giữa mắt / màn hình: máy quay nhìn vào, đặt hiệu ứng), `hong`, `nguc`, `tayL`, `tayR`, `chan`.
+- Mắt Smiler, răng, màn hình tivi, đèn ngực tự phát sáng: đêm vẫn thấy rõ. `mat_sang=0` tắt, `>1` sáng hơn (nhá mắt).
+- Quái vật có nhãn `nv` (loai `quai_vat`) nên chống xuyên, liền mạch vẫn chạy; không có mặt kiểu người nên luật che mặt/mặt tối bỏ qua.
+- **Kinh dị không máu me**: dọa bằng ló ra, nghiêng đầu, mắt sáng trong tối, lao tới rồi cắt cảnh. Quái vật không chạm vào người, không có cảnh bị thương.
+- Thêm mô hình mới: đặt `assets/quai_vat/<tên>.glb` (mỗi khúc một nút có khớp, đặt tên kiểu Roblox: Head, Torso, Left Arm…, mặt trước +z) rồi thêm một dòng vào `QUAI_VAT` (tên, cao, nang, vị trí mắt) và vật liệu mới vào `VAT_LIEU`. Bảng xem: `python3 quai_vat.py assets/bang_quai_vat.jpg`.
+- Vẽ lưới cần `gcc` (workspace có sẵn); lần đầu `luoi.py` tự biên dịch `_luoi.so` (không đưa lên repo).
 
 ## C. Ghép giọng: `ghep_giong.py`
 

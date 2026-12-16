@@ -276,7 +276,7 @@ class Camera:
 # ------------------------------------------------------------------ parts
 class Part:
     """shape: block | wedge (slope faces +z, tall side at -z) | ball | cylinder (axis = local y)
-              | head (rounded cylinder, Roblox head mesh).
+              | head (rounded cylinder, Roblox head mesh) | mesh (lưới tam giác: gán thêm p.luoi = (luoi.Mesh, k)).
     mat: Roblox material name. bevel: rounded-edge shading in studs (blocks).
     split=(y_local, color): pixels below local y get the second color (sleeves, shoes).
     decal: RGBA uint8 image on the front (+z) face. light=(color, range, brightness): PointLight.
@@ -345,6 +345,9 @@ def _sdf_trace(O, D, h, sdf, iters=18):
 def intersect(p, O, D, need_n=True):
     """O, D in part-local space (broadcastable (...,3)). Returns t (inf = miss), local normal."""
     h = (p.s / 2).astype(F); shp = p.shape
+    if shp == "mesh":                                        # lưới tam giác (mô hình .glb, quai_vat.py) -> luoi.py (C, BVH)
+        import luoi
+        return luoi.cat(p, O, D, need_n)
     if shp == "rbox" and need_n:
         r = p.rad; hi = (h - r).astype(F)
         def sdf(P):
