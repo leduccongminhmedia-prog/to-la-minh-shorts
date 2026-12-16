@@ -119,7 +119,7 @@ def kiem_khung(cam, anchors, ten="", phu_de=True):
     if z <= 0.3: return [f"{ten}: đầu nhân vật ở sau máy quay"]
     r = 0.75 * cam.fy / z                                              # bán kính đầu (px)
     if r < 0.3 * w and (x - r < 0.04 * w or x + r > 0.96 * w): out.append(f"{ten}: đầu sát mép trái/phải ({x / w:.0%})")
-    if y - r * 1.4 < -0.01 * h: out.append(f"{ten}: đỉnh đầu/ vương miện bị cắt ({(y - r * 1.4) / h:.0%})")
+    if y - r * 1.4 < -0.01 * h: out.append(f"{ten}: đỉnh đầu bị cắt ({(y - r * 1.4) / h:.0%})")
     if y + r > h: out.append(f"{ten}: mặt ra ngoài khung dưới")
     if phu_de and PHU_DE[0] * h < y < PHU_DE[1] * h: out.append(f"{ten}: mặt nằm trong vùng phụ đề ({y / h:.0%})")
     if r > 0.12 * h and not (0.3 * h < y < 0.5 * h): out.append(f"{ten}: cận mặt nhưng mắt ở {y / h:.0%} (nên ~40%)")

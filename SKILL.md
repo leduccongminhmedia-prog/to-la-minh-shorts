@@ -89,14 +89,14 @@ Người dùng đã biết rủi ro bản quyền của `numbers.mp3` và `asset
 4. **Giọng đọc theo chế độ** (`ghep_giong.py` tự làm): Việt Nam 1.15x cao giọng theo (`asetrate`); châu Âu giữ tốc độ gốc.
 5. **Phụ đề**: 1 dòng, ≤4 chữ, từ khóa **đỏ mận (206, 32, 82)**, y ≈ 1240, **không dấu câu**. Không dùng chữ vàng.
 6. **Đồ họa chân thật, không chói**: `REAL=1` (mặc định). Không tăng độ rực, không bloom mạnh. Tuyết: `Lighting("snow")` + `ground="Snow"`.
-7. **Nhân vật chính luôn là `minh()`** (hoặc `cd.minh_dong()`), trang phục cố định: hoodie đen, quần đen túi hộp, giày trắng, tóc đen nhọn rối, vương miện vàng, tay chân khối vuông, miếng vá chữ "M". Không đổi trang phục, không logo Roblox.
+7. **Nhân vật chính luôn là `minh()`** (hoặc `cd.minh_dong()`), cậu bé bình thường, dễ đồng cảm, trang phục cố định: **đầu trọc chỉ có một sợi tóc xoăn trên đỉnh** (`hair_style="mot_soi"`), áo khoác đỏ gạch mở khóa (`outfit="jacket"`), áo phông trắng ngà bên trong, quần jean xanh, giày trắng, ba lô xanh rêu đeo sau lưng (`balo=`), tay chân khối vuông. Không mũ, không vương miện, không logo. Không đổi trang phục, không logo Roblox.
 8. **Nhân vật sống**: mỗi cảnh có động tác (không đứng đơ: tối thiểu `dung_tho`); **không nhép miệng theo lời**: giọng là Minh kể chuyện ngôi thứ nhất ở ngoài khung, nên không truyền `talk`, miệng để theo biểu cảm (`expr`); mọi nhân vật `blink=dien.chop(T, seed=…)`; **biểu cảm đổi theo tình huống** (mục B2a): mỗi nhịp truyện, mỗi câu chốt, mỗi phản ứng với sự việc đều đổi mặt, không để Minh cười mỉm cả tập.
 9. **Hiệu ứng âm thanh** có trong mọi video (B8); con vật xuất hiện thì có tiếng kêu (`dv.TIENG`).
 10. **Không xuyên, đúng tỉ lệ** (B9): nhân vật không lồng vào nhau, luôn cách nhau một khe; không đi xuyên nhà, cây, xe; nhân vật luôn nhỏ hơn nhà (dùng nhà của `bando.py`, cửa 7,4 stud). Sheet có dòng "bị đẩy … stud" thì dời vị trí gốc theo số in ra.
 11. **Truyện có trẻ con** → nhân vật trẻ con phải nhỏ hẳn: `tuoi="tre_em"` / `"tre_nho"` / `"em_be"` (không chỉnh `scale` tay). Minh là trẻ con trong truyện thì `minh(..., tuoi="tre_em")`.
 12. **Hỏng phải khác hẳn lành** (B10): đồ hỏng luôn dựng bằng `hu_hong.lam_hong()`; không làm "hỏng" bằng cách chỉ đổi màu hay nghiêng nhẹ.
 13. **Tóc, mũ, phụ kiện dính vào đầu**: luôn dùng `minh()`, `npc()`, `cd.*_dong()`. Đồ tự thêm lên đầu/thân thì truyền `head_extra=` / `body_extra=` / `root_extra=` (B2), không cộng Part rời vào danh sách.
-14. **Không trùng màu** (B11): nhân vật và con vật phải tách hẳn khỏi thứ ngay sát quanh nó trên hình (bàn, quầy, tường sau lưng, cửa, người tuyết, người khác). Áo trắng/kem thì sau lưng là gỗ, gạch, màu đậm; áo đen (Minh) thì sau lưng sáng, đêm có đèn gần. Sheet báo "TRÙNG MÀU (phải sửa)" thì phải sửa trước khi dựng; "hơi trùng màu" thì xem lại khung đó.
+14. **Không trùng màu** (B11): nhân vật và con vật phải tách hẳn khỏi thứ ngay sát quanh nó trên hình (bàn, quầy, tường sau lưng, cửa, người tuyết, người khác). Áo trắng/kem thì sau lưng là gỗ, gạch, màu đậm; Minh áo đỏ gạch, đầu trọc màu da (một sợi tóc): sau lưng không để tường/đồ đỏ cam hay màu kem sát đầu, đêm có đèn gần. Sheet báo "TRÙNG MÀU (phải sửa)" thì phải sửa trước khi dựng; "hơi trùng màu" thì xem lại khung đó.
 15. **Đạo cụ lấy từ thư viện** (B12): cần đồ vật thì tìm trong `dao_cu.py` / `bando.py` trước; chưa có thì viết thêm vào `dao_cu.py` (không dựng tạm trong `epN.py`), giữ tỉ lệ 1 m ≈ 3,1 stud.
 16. **Không che mặt** (B13): mặt Minh không bị cây, cột, người, con vật che giữa máy và mặt (báo khi che ≥ 35%).
 17. **Mặt đủ sáng** (B13): đêm, trong nhà, ngược nắng thì mặt vẫn phải rõ (đứng gần đèn, thêm `light=`, máy cùng phía nắng).
@@ -294,7 +294,7 @@ Ba bối cảnh mới, mỗi cái đi kèm ánh sáng và mặt đất riêng (n
 | `B.RUNG()` | `"LeafyGrass"` | `B.anh_sang("rung")` | (0, 0, −6) trên đường mòn | cây rừng to, thông, đường mòn đất chạy sâu, nấm đỏ, khúc gỗ, sương xanh |
 | `B.PHO_DEM()` | `"Grass"` | `B.anh_sang("dem")` | như `PHO`, gần đèn x ≈ −8 hoặc 13 cho mặt sáng | phố đêm + biển neon, dây đèn, vũng nước sau mưa |
 
-**Tỉ lệ nhà**: Minh cao ~5,4 stud (6,3 kể cả vương miện). `bando.TANG = 8,5` stud mỗi tầng, `bando.CUA_CAO = 7,4` stud; cửa hàng cao 14, mái hiên ở 8–9 stud, tòa nhà công cộng 17. Nhà tự dựng thì giữ cửa ≥ 7 stud, tầng ≥ 8 stud. Nhân vật đứng sát nhà mà cao gần bằng khối nhà thì `va_cham` in cảnh báo.
+**Tỉ lệ nhà**: Minh cao ~5,4 stud (đầu trọc, không mũ). `bando.TANG = 8,5` stud mỗi tầng, `bando.CUA_CAO = 7,4` stud; cửa hàng cao 14, mái hiên ở 8–9 stud, tòa nhà công cộng 17. Nhà tự dựng thì giữ cửa ≥ 7 stud, tầng ≥ 8 stud. Nhân vật đứng sát nhà mà cao gần bằng khối nhà thì `va_cham` in cảnh báo.
 
 Khung dọc chỉ rộng khoảng ±4 stud ở khoảng cách 12 stud, nên đạo cụ muốn lọt khung phải đặt gần trục máy. Đạo cụ mới: `cay_dua`, `du_bien`, `khan_tam`, `lau_dai_cat`, `choi_cuu_ho`, `thuyen`, `da_bien`, `cay_rung`, `nam`, `khuc_go`, `duong_mon`, `bien_neon`, `day_den`, `vung_nuoc`. Lưu ý: `shape="ball"` luôn là hình cầu bán kính bằng nửa cạnh nhỏ nhất, không dẹt được; muốn tán dù hay mái vòm thì chồng các đĩa `cylinder`.
 
@@ -350,7 +350,7 @@ P += HH.lam_hong(NHA, muc=1.0, seed=3, tien=u)  # đang sập: u 0 -> 1 trong ~0
 `render()` tự đo mỗi khung: lấy viền của từng nhân vật/con vật trên ảnh, so màu với vòng điểm ảnh ngay bên ngoài (đồ vật, tường, trời, người khác) theo độ chênh ΔE. Mặt đất, sàn, vỉa hè dưới chân không tính.
 - ≥ 33% viền hòa màu → `TRÙNG MÀU (phải sửa)`; 22–33% → `hơi trùng màu (nên xem lại)`. Dòng báo có màu nhân vật, màu vật bị trùng, loại vật và nên làm sáng hay tối nó.
 - Sửa theo thứ tự: (1) đổi màu đồ vật/tường (không đổi trang phục cố định của Minh): `tuong_phan.doi_mau(P, (cũ), (mới))` hoặc tham số màu của `bando` (`toa_nha(trim=, bac=)`, `phong(tuong=)`…); (2) đổi màu áo/tóc/mũ nhân vật phụ (`look=dict(CAST[…], shirt=…)`); (3) đổi góc máy/dời nhân vật để sau lưng là nền khác màu.
-- Khi chọn màu bối cảnh: đầu bếp, bác sĩ, học sinh áo trắng → quầy, tường, bậc, cột màu đậm hoặc có sắc (gỗ, gạch, vàng); Minh áo đen → tường sáng, đêm thì đứng gần đèn; hai nhân vật đứng sát không cùng màu áo; con vật khác màu nền (mèo trắng không ngồi trên tuyết trắng sát máy); mặt kính, mặt đá sáng ngay sau vai thì thêm viền/nắp gỗ sẫm.
+- Khi chọn màu bối cảnh: đầu bếp, bác sĩ, học sinh áo trắng → quầy, tường, bậc, cột màu đậm hoặc có sắc (gỗ, gạch, vàng); Minh áo đỏ gạch → tường không đỏ/cam (xanh, xám, gỗ sẫm, trắng đều được), sau đầu không để mảng màu da/kem, đêm thì đứng gần đèn; hai nhân vật đứng sát không cùng màu áo; con vật khác màu nền (mèo trắng không ngồi trên tuyết trắng sát máy); mặt kính, mặt đá sáng ngay sau vai thì thêm viền/nắp gỗ sẫm.
 - Đã chỉnh sẵn: `TIEM_BANH` (tường gạch nung, mặt quầy đá sẫm, kính ám, nắp gỗ), `TRUONG_HOC` (cột vàng, bậc sẫm cho học sinh áo trắng). Tắt: `TUONG_PHAN=0`.
 
 ## B12. Đạo cụ dựng sẵn: `dao_cu.py`
@@ -417,11 +417,11 @@ Tự đo: 1080×1920, fps, độ dài, âm lượng, đỉnh, khung lặp, luậ
 
 Lỗi đã gặp:
 - Hai nhân vật ±1,5 với máy gần → một người ra khỏi khung → ±2,2, khung rộng hơn (`span`) hoặc `C.hai_nguoi()`.
-- Giật zoom ở cận mặt mạnh hoặc máy quá gần → mất vương miện; dấu `?`/`!` bị cắt → tăng `span`.
+- Giật zoom ở cận mặt mạnh hoặc máy quá gần → mất đỉnh đầu; dấu `?`/`!` bị cắt → tăng `span`.
 - Con vật đứng giữa máy và Minh → che mặt → đặt lệch, đổi `goc`, nâng máy.
 - Ngã ngửa làm mặt rơi xuống vùng phụ đề → `diem=` hàm bám theo đầu, quay ngang hông. Máy ở phía cánh tay đang vẫy → tay che mặt → quay Minh về phía máy.
 - Con vật ngồi mà đầu ngửa lên trời → đã sửa (đầu bù góc ngồi); `look_at` của con vật lấy theo chỗ đầu thật.
-- Quay ngược nắng → áo đen thành mảng tối. Thế giới hai nửa đảo dấu biên → kiểm tra sheet.
+- Quay ngược nắng → áo thành mảng tối (trước đây áo đen). Thế giới hai nửa đảo dấu biên → kiểm tra sheet.
 - Vẽ chữ alpha < 1 thẳng lên RGBA → ghi đè → layer trong suốt rồi `alpha_composite`. `cv2.putText` chỉ vẽ lên ảnh uint8.
 - `alimiter` thiếu `level=0` → đỉnh 0 dB. Thời lượng cảnh lẻ → `round(dur*FPS)`.
 - `spike` thấp hơn bán kính đáy hiện sai → dùng `cylinder` chồng tầng (cây thông tuyết).

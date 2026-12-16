@@ -22,7 +22,7 @@ from rbx3d import Part, rot_x, rot_y, rot_z, rad, BC, coin
 FD = "/usr/share/fonts/opentype/inter/"; EMOF = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 _DC = {}
 UP = rot_x(-math.pi / 2)            # xoay một tấm để mặt +z (mặt có decal) hướng lên trời
-# Tỉ lệ nhà theo người: Minh cao ~5,4 stud (6,3 kể cả vương miện). Nhà luôn to hơn người: một tầng 8,5 stud, cửa 7,4 stud.
+# Tỉ lệ nhà theo người: Minh cao ~5,4 stud (đầu trọc, không mũ). Nhà luôn to hơn người: một tầng 8,5 stud, cửa 7,4 stud.
 TANG = 8.5
 CUA_CAO = 7.4
 THU = [(232, 120, 35), (214, 70, 40), (240, 182, 52), (200, 96, 38), (178, 52, 40), (126, 150, 60)]
@@ -197,7 +197,7 @@ def _window(Q, R, x, y, z, w=2.6, h=3.0, glass=(130, 170, 200), lit=False, trim=
 def nha_ong(x, z, yaw=0.0, w=14, d=10, tang=2, tuong=(206, 170, 110), mat="WoodPlanks", mai=(70, 60, 60), cua=(190, 50, 40),
             chop=(40, 60, 110), garage=False, hien=True, ong_khoi=True, hoa=True, lit=False):
     """Nhà ván ốp 1–2 tầng, cửa sổ có chớp, bồn hoa, mái hiên, ống khói, gara. Mặt trước hướng +z (trước khi xoay yaw).
-    Tỉ lệ theo người: mỗi tầng TANG stud, cửa CUA_CAO stud -> nhân vật (cao ~6,3 kể cả vương miện) luôn thấp hơn cửa."""
+    Tỉ lệ theo người: mỗi tầng TANG stud, cửa CUA_CAO stud -> nhân vật (cao ~5,4; có mũ cao ~6,3) luôn thấp hơn cửa."""
     R, Q = _Q(x, z, yaw); h = tang * TANG; trim = (245, 245, 240); fz = d / 2; ch = CUA_CAO
     out = [Part(Q([0, 0.4, 0]), (w + 0.8, 0.8, d + 0.8), (150, 150, 146), R, mat="Concrete"),
            Part(Q([0, h / 2 + 0.8, 0]), (w, h, d), tuong, R, mat=mat)]

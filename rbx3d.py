@@ -1443,6 +1443,29 @@ def _logo_decal(letter="M", size=256):
 _LOGO = {}
 
 
+def _c3(c): return tuple(int(x) for x in (BC[c] if isinstance(c, str) else c))
+
+
+def _jacket_decal(jacket, inner, size=400):
+    """Mặt trước áo khoác mở khóa: áo phông bên trong lộ ở giữa, hai mép khóa kéo, cổ chữ V, hai túi chéo. Viền trong suốt."""
+    from PIL import Image, ImageDraw
+    key = ("JK", tuple(jacket), tuple(inner))
+    if key in _LOGO: return _LOGO[key]
+    J = tuple(int(v) for v in jacket); I = tuple(int(v) for v in inner)
+    dk = tuple(int(v * 0.68) for v in J); lt = tuple(min(255, int(v * 1.15)) for v in J)
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0)); d = ImageDraw.Draw(im); m = 10; c = size // 2; w = int(size * 0.15)
+    d.polygon([(c - w, m), (c + w, m), (c + w - 8, size - m), (c - w + 8, size - m)], fill=I + (255,))          # áo trong
+    d.polygon([(c - w + 18, m), (c + w - 18, m), (c, m + 52)], fill=tuple(int(v * 0.86) for v in I) + (255,))    # cổ áo trong
+    for sx in (-1, 1):                                                                                          # mép khóa kéo
+        x = c + sx * w
+        d.line([(x, m), (x - sx * 8, size - m)], fill=dk + (255,), width=9)
+        d.line([(x + sx * 7, m), (x + sx * 1, size - m)], fill=lt + (200,), width=3)
+        d.line([(c + sx * (w + 40), int(size * 0.62)), (c + sx * (w + 95), int(size * 0.80))], fill=dk + (230,), width=7)   # túi
+    d.rectangle([m, size - m - 30, size - m, size - m], fill=tuple(int(v * 0.82) for v in J) + (255,))              # gấu áo
+    d.rectangle([c - w + 8, size - m - 30, c + w - 8, size - m], fill=I + (255,))
+    _LOGO[key] = np.array(im); return _LOGO[key]
+
+
 def _look(d):
     """Rotation whose local +y points along direction d."""
     d = norm(d); up = np.array([0, 0, 1.0]) if abs(d[2]) < 0.9 else np.array([1.0, 0, 0])
@@ -1501,10 +1524,11 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
               lean=0.0, side=0.0, twist=0.0, pitch=0.0, roll=0.0, lift=0.0, squash=1.0, breath=0.0,
               head_roll=0.0, look_at=None, eyes=(0.0, 0.0), holdL=None, holdR=None, anchors=None, grounded=False,
               armL_twist=0.0, armR_twist=0.0, tuoi=None, head_k=None, head_extra=None, body_extra=None, root_extra=None,
-              nang=1.0, va_cham=True, nv_ten=None, dong_ten=None, dong_t=None, dong_toc=1.0):
+              nang=1.0, va_cham=True, nv_ten=None, dong_ten=None, dong_t=None, dong_toc=1.0, ao_trong=None, balo=None):
     """Roblox-style avatar with soft clothing, standing on base=(x, y, z) and facing +z (before yaw). Angles in degrees.
-    outfit: tee | hoodie.   pants_style: plain | cargo.   shoe_style: sneaker | block.
-    hair_style: short | messy | long | spiky | bun | bald.   hat: None | crown | cap | tophat (or (name, colour)).
+    outfit: tee | hoodie | jacket (áo khoác mở khóa, áo phông màu ao_trong bên trong).   pants_style: plain | cargo.
+    balo: màu ba lô đeo sau lưng (None = không đeo); quai ba lô vòng qua vai ra trước ngực.   shoe_style: sneaker | block.
+    hair_style: short | ngan_roi (ngắn hơi rối) | mai_ngo | re_ngoi | vuot_nguoc | xoan | dinh | mot_soi (trọc, 1 sợi tóc) | messy | long | spiky | bun | bald.   hat: None | crown | cap | tophat (or (name, colour)).
     expr: one of EXPRESSIONS (Vietnamese names in EXPR_ALIAS work too); face_style: a | b | c.
     arm>0 raise forward/up; arm_side>0 raise sideways; hand: open | fist | point (only with limbs="soft").
     limbs: "block" = classic square Roblox arms/legs (hand = skin end of the arm, no fingers, no stripes at the feet)
@@ -1606,6 +1630,14 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
             if logo not in _LOGO: _LOGO[logo] = _logo_decal(logo if isinstance(logo, str) else "M")
             out.append(Part(P([0.55, 3.45, 0.585]), S([0.36, 0.36, 0.05]), (245, 245, 245), Rt, shape="rbox", rad=0.04 * k,
                             decal=_LOGO[logo]))
+    elif outfit == "jacket":
+        inner = ao_trong or (238, 236, 228)
+        dec = torso_decal if torso_decal is not None else _jacket_decal(_c3(shirt), _c3(inner))
+        out.append(Part(P([0, 3.02 + tb / 2, 0]), S([2.06, 2.0 + tb, 1.06]), shirt, Rt, shape="rbox", rad=(0.1 if limbs == "block" else 0.24) * k,
+                        mat=cloth, decal=dec))
+        out.append(Part(P([0, 3.99, -0.36]), S([1.62, 0.34, 0.3]), _shade(shirt, 0.88), Rt, shape="rbox", rad=0.08 * k, mat=cloth))  # cổ đứng sau gáy
+        for sx in (-1, 1):
+            out.append(Part(P([0.72 * sx, 3.99, 0.02]), S([0.26, 0.32, 0.86]), _shade(shirt, 0.92), Rt, shape="rbox", rad=0.07 * k, mat=cloth))
     else:
         out.append(Part(P([0, 3.0 + tb / 2, 0]), S([2.0, 2.0 + tb, 1.0]), shirt, Rt, shape="rbox", rad=(0.1 if limbs == "block" else 0.22) * k,
                         mat=cloth, decal=torso_decal))
@@ -1620,7 +1652,7 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
         Rb = rot_x(-rad(el)) if abs(el) > 1e-6 else None
         it = []
         if limbs == "block":
-            if outfit == "hoodie" or sleeves == "long":
+            if outfit in ("hoodie", "jacket") or sleeves == "long":
                 it.append(([0, -0.79, 0], [1.0, 1.58, 1.0], sleeve_color or shirt, _I3, dict(bevel=0.05 * k, mat=cloth, decal=arm_decal)))
                 it.append(([0, -1.79, 0], [1.0, 0.42, 1.0], skin, _I3, dict(bevel=0.05 * k)))
             else:
@@ -1628,7 +1660,7 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
                 it.append(([0, -1.4, 0], [1.0, 1.2, 1.0], skin, _I3, dict(bevel=0.05 * k)))
             grip = np.array([0, -1.8, 0.0]); joint = -1.0
         else:
-            if outfit == "hoodie" or sleeves == "long":
+            if outfit in ("hoodie", "jacket") or sleeves == "long":
                 it.append(([0, -0.8, 0], [1.02, 1.72, 1.02], shirt, _I3, dict(shape="rbox", rad=0.3 * k, mat=cloth)))
                 it.append(([0, -1.6, 0], [0.9, 0.24, 0.9], _shade(shirt, 0.85), _I3, dict(shape="rbox", rad=0.1 * k,
                                                                                          mat="Knit" if outfit == "hoodie" else cloth)))
@@ -1667,12 +1699,49 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
     head_part = Part(hc, S([1.3, 1.26, 1.3]), skin, Rh, shape="head", decal=face(expr, face_style, talk, blink, (ex, eyv)))
     out.append(head_part)
     # ---------------- hair
-    if hair_style != "bald":
+    if hair_style == "mot_soi":                                              # đầu trọc chỉ còn MỘT sợi tóc xoăn trên đỉnh
+        soi = hair if hair is not None else (40, 30, 24)
+        pts = []; Cy, Cz = 1.1, 0.04
+        for i in range(10):                                                  # thân sợi tóc: mọc lên, hơi cong ra sau
+            v = i / 9; pts.append(np.array([0.0, 0.55 + (Cy - 0.55) * v, 0.0 - 0.14 * v * v]))
+        for i in range(1, 23):                                               # đầu sợi cuộn xoắn ốc ra trước như dấu hỏi
+            w = i / 22; th = math.pi - 1.6 * math.pi * w; r = 0.14 - 0.07 * w
+            pts.append(np.array([0.0, Cy + r * math.sin(th), Cz + r * math.cos(th)]))
+        xoay = rot_y(rad(40)); pts = [xoay @ q for q in pts]                 # nghiêng mặt phẳng cuộn 40° để nhìn trước lẫn nghiêng đều thấy
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            d = p1 - p0; ln = float(np.linalg.norm(d))
+            if ln < 1e-4: continue
+            out.append(Part(H((p0 + p1) / 2), S([0.09, ln + 0.03, 0.09]), soi, Rh @ _look(d), shape="cylinder", mat="Hair"))
+        out.append(Part(H(pts[-1]), S([0.11, 0.11, 0.11]), soi, Rh, shape="ball", mat="Hair"))
+    if hair_style not in ("bald", "mot_soi"):
         hm = "Hair"
-        out.append(Part(H([0, 0.5, -0.09]), S([1.42, 0.52, 1.42]), hair, Rh, shape="head", mat=hm))
-        back = {"short": (0.85, -0.02), "messy": (0.95, -0.05), "spiky": (0.85, -0.02), "long": (1.45, -0.32),
-                "bun": (0.85, -0.05)}.get(hair_style, (0.85, -0.02))
-        out.append(Part(H([0, 0.14 + back[1], -0.44]), S([1.38, back[0], 0.56]), hair, Rh, shape="rbox", rad=0.24 * kh, mat=hm))
+        if hair_style == "dinh":                                             # đầu đinh: sát, mỏng
+            out.append(Part(H([0, 0.47, -0.09]), S([1.36, 0.4, 1.36]), hair, Rh, shape="head", mat=hm))
+            out.append(Part(H([0, 0.2, -0.42]), S([1.34, 0.6, 0.5]), hair, Rh, shape="rbox", rad=0.22 * kh, mat=hm))
+        else:
+            out.append(Part(H([0, 0.5, -0.09]), S([1.42, 0.52, 1.42]), hair, Rh, shape="head", mat=hm))
+            back = {"short": (0.85, -0.02), "messy": (0.95, -0.05), "spiky": (0.85, -0.02), "long": (1.45, -0.32),
+                    "bun": (0.85, -0.05), "ngan_roi": (0.9, -0.04), "mai_ngo": (1.05, -0.1), "re_ngoi": (0.88, -0.03),
+                    "vuot_nguoc": (0.85, -0.02), "xoan": (0.95, -0.05)}.get(hair_style, (0.85, -0.02))
+            out.append(Part(H([0, 0.14 + back[1], -0.44]), S([1.38, back[0], 0.56]), hair, Rh, shape="rbox", rad=0.24 * kh, mat=hm))
+        if hair_style == "mai_ngo":                                          # mái dày cắt thẳng che nửa trán, hai bên dài xuống tai
+            out.append(Part(H([0, 0.52, 0.5]), S([1.34, 0.4, 0.34]), hair, Rh, shape="rbox", rad=0.16 * kh, mat=hm))
+            for sx in (-1, 1):
+                out.append(Part(H([0.6 * sx, 0.22, -0.02]), S([0.24, 0.62, 0.9]), hair, Rh, shape="rbox", rad=0.11 * kh, mat=hm))
+        if hair_style == "re_ngoi":                                          # rẽ ngôi lệch, mái hất sang một bên, gọn gàng
+            out.append(Part(H([-0.16, 0.7, 0.36]), S([1.12, 0.36, 0.5]), hair, Rh @ rot_z(rad(-12)), shape="rbox", rad=0.16 * kh, mat=hm))
+            out.append(Part(H([0.1, 0.72, -0.05]), S([1.16, 0.3, 1.1]), hair, Rh @ rot_z(rad(-6)), shape="rbox", rad=0.15 * kh, mat=hm))
+        if hair_style == "vuot_nguoc":                                       # vuốt ngược: mái dựng lên rồi hất ra sau
+            out.append(Part(H([0, 0.8, 0.3]), S([1.2, 0.5, 0.62]), hair, Rh @ rot_x(rad(-20)), shape="rbox", rad=0.2 * kh, mat=hm))
+            out.append(Part(H([0, 0.76, -0.12]), S([1.24, 0.36, 0.95]), hair, Rh @ rot_x(rad(6)), shape="rbox", rad=0.16 * kh, mat=hm))
+        if hair_style == "xoan":                                             # xoăn: nhiều cụm tròn
+            rng = np.random.default_rng(seed)
+            for i in range(28):
+                ph_ = 2 * math.pi * rng.uniform(); el = rng.uniform(-0.1, 1.3)
+                if math.cos(ph_) > 0.55 and el < 0.6: continue
+                o = np.array([math.sin(ph_) * math.cos(el), math.sin(el), math.cos(ph_) * math.cos(el)])
+                out.append(Part(H(np.array([0, 0.3, -0.1]) + o * np.array([0.74, 0.56, 0.74])), S([rng.uniform(0.34, 0.46)] * 3), hair, Rh,
+                                shape="ball", mat=hm))
         if hair_style in ("messy", "spiky"):
             rng = np.random.default_rng(seed)
             def spike(base_pt, dvec, ln, r1):
@@ -1691,6 +1760,21 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
                 dvec = o + np.array([0, 0.35, -0.35]) + rng.normal(0, 0.18, 3)
                 spike(np.array([0, 0.38, -0.08]) + o * np.array([0.5, 0.3, 0.48]), dvec,
                       rng.uniform(0.6, 0.95) * (1.2 if hair_style == "spiky" else 1.0), rng.uniform(0.17, 0.24))
+        if hair_style == "ngan_roi":                                         # tóc ngắn hơi rối: mái lệch một bên + vài lọn ngắn nằm xuôi
+            rng = np.random.default_rng(seed)
+            def lon(base_pt, dvec, ln, r1):
+                dvec = norm(dvec)
+                out.append(Part(H(np.asarray(base_pt) + dvec * (ln / 2 - r1)), S([2 * r1, ln, 2 * r1 * 0.75]), hair,
+                                Rh @ _look(dvec), shape="spike", rad=0.03 * kh, mat=hm))
+            for x in np.linspace(-0.5, 0.42, 6):                               # mái chải lệch sang phải, phủ nhẹ trán
+                lon([x, 0.72 + rng.uniform(-0.02, 0.03), 0.44], [0.75 + rng.uniform(-0.15, 0.15), -0.55, 0.45],
+                    rng.uniform(0.36, 0.48), rng.uniform(0.13, 0.17))
+            for i in range(12):                                                # lọn trên đỉnh và hai bên, nằm xuôi ra sau
+                ph_ = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / 12; el = rng.uniform(0.45, 1.2)
+                if math.cos(ph_) > 0.6 and el < 0.9: continue                  # chừa mặt
+                o = np.array([math.sin(ph_) * math.cos(el), math.sin(el), math.cos(ph_) * math.cos(el)])
+                dvec = o * np.array([1, 0.35, 1]) + np.array([0.15, 0.1, -0.7]) + rng.normal(0, 0.12, 3)
+                lon(np.array([0, 0.44, -0.08]) + o * np.array([0.52, 0.32, 0.5]), dvec, rng.uniform(0.38, 0.55), rng.uniform(0.15, 0.2))
         if hair_style == "bun":
             out.append(Part(H([0, 0.9, -0.25]), S([0.6, 0.6, 0.6]), hair, Rh, shape="ball", mat=hm))
     # ---------------- hats
@@ -1718,6 +1802,17 @@ def character(base, yaw=0.0, skin="Light orange", shirt="Bright blue", pants="Da
             hcol = hcol or "Bright red"
             out.append(Part(H([0, 0.52, 0]), S([1.44, 0.56, 1.44]), hcol, Rh, shape="head", mat="Cotton"))
             out.append(Part(H([0, 0.34, 0.76]), S([1.1, 0.08, 0.7]), hcol, Rh, shape="rbox", rad=0.03 * kh, mat="Cotton"))
+    # ---------------- ba lô (khung thân: đi theo thân khi cúi, xoay)
+    if balo is not None:
+        bc = balo; bd = _shade(bc, 0.78); qc = _shade(bc, 0.62)
+        out.append(Part(P([0, 3.02, -0.95]), S([1.62, 1.8, 0.8]), bc, Rt, shape="rbox", rad=0.22 * k, mat="Fabric"))          # thân ba lô
+        out.append(Part(P([0, 2.75, -1.39]), S([1.15, 0.78, 0.16]), bd, Rt, shape="rbox", rad=0.08 * k, mat="Fabric"))        # túi ngoài
+        out.append(Part(P([0, 3.86, -0.95]), S([1.5, 0.16, 0.74]), bd, Rt, shape="rbox", rad=0.06 * k, mat="Fabric"))         # nắp
+        out.append(Part(P([0, 4.02, -0.95]), S([0.5, 0.1, 0.12]), qc, Rt, shape="rbox", rad=0.04 * k, mat="Fabric"))          # quai xách
+        for sx in (-1, 1):
+            out.append(Part(P([0.55 * sx, 3.2, 0.55]), S([0.24, 1.55, 0.06]), qc, Rt, shape="rbox", rad=0.03 * k, mat="Fabric"))   # quai trước ngực
+            out.append(Part(P([0.55 * sx, 4.03, -0.2]), S([0.24, 0.07, 1.4]), qc, Rt, shape="rbox", rad=0.03 * k, mat="Fabric"))   # quai qua vai
+            out.append(Part(P([0.55 * sx, 2.62, 0.59]), S([0.3, 0.12, 0.05]), (150, 150, 155), Rt, mat="Metal"))                     # khóa quai
     # ---------------- đồ gắn thêm: đi theo đúng khung đầu / thân / gốc (không bao giờ rời khỏi người)
     import copy as _cp
     for lst, Rf, place, kk in ((head_extra, Rh, lambda c: hc + Rh @ (c * kh), kh),
@@ -1764,10 +1859,11 @@ TUOI = {"em_be": (0.5, 1.35), "tre_nho": (0.6, 1.25), "tre_em": (0.7, 1.16), "th
         "nguoi_lon": (1.0, 1.0), "nguoi_lon_to": (1.12, 1.0)}
 
 
-# Nhân vật chính cố định của kênh: hoodie đen, quần túi hộp đen, giày trắng, tóc đen rối, vương miện vàng.
-MINH = dict(skin=(234, 188, 152), outfit="hoodie", shirt=(26, 26, 30), pants=(24, 24, 28), pants_style="cargo",
-            shoes=(246, 246, 246), shoe_style="block", limbs="block", hair=(24, 22, 30), hair_style="messy", hat="crown",
-            logo="M", face_style="a", nang=5.0, nv_ten="minh")
+# Nhân vật chính cố định của kênh: cậu bé bình thường, dễ đồng cảm. Áo khoác đỏ gạch mở khóa, áo phông trắng ngà bên trong,
+# quần jean xanh, giày trắng, đầu trọc chỉ còn một sợi tóc xoăn trên đỉnh, ba lô xanh rêu. Không mũ, không logo.
+MINH = dict(skin=(234, 188, 152), outfit="jacket", shirt=(176, 60, 46), ao_trong=(238, 236, 228), pants=(62, 92, 140), pants_style="plain",
+            shoes=(244, 244, 244), shoe_style="block", limbs="block", hair=(40, 30, 24), hair_style="mot_soi", hat=None,
+            balo=(70, 84, 62), face_style="a", nang=5.0, nv_ten="minh")
 
 
 def minh(base, yaw=0.0, expr="smile", **kw):

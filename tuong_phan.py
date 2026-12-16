@@ -11,7 +11,7 @@ Sửa khi bị báo (ưu tiên theo thứ tự):
   1. đổi màu ĐỒ VẬT / tường sau lưng (không đổi trang phục cố định của Minh): doi_mau(P, (cũ), (mới)) hoặc sửa màu trong bando
   2. đổi màu áo / tóc / mũ của nhân vật phụ (look=dict(CAST[...], shirt=...))
   3. đổi góc máy để sau lưng nhân vật là nền khác màu, hoặc dời nhân vật
-Nguyên tắc màu: áo trắng/kem -> sau lưng gỗ, gạch, màu đậm; áo đen (Minh) -> sau lưng sáng, đêm thì có đèn gần nhân vật;
+Nguyên tắc màu: áo trắng/kem -> sau lưng gỗ, gạch, màu đậm; Minh áo đỏ gạch, đầu trọc -> sau lưng không đỏ/cam, sau đầu không màu da/kem, đêm thì có đèn gần nhân vật;
 hai nhân vật đứng sát nhau không mặc cùng màu áo; đồ cầm tay khác màu áo."""
 import os
 import numpy as np
