@@ -479,6 +479,10 @@ def rain():
     for _ in range(900):
         i = int(RNG.uniform(0, d - 0.01) * SR); c = _bp(_noise(0.006), 2000, 8000) * np.exp(-500 * _t(0.006)); drops[i:i + len(c)] += c * RNG.uniform(0.1, 0.6)
     return base + drops
+def tv_static():
+    d = 4.0; t = _t(d); x = _bp(_noise(d), 900, 7500) * 0.5 + _hp(_noise(d), 5000) * 0.25
+    hum = 0.06 * np.sin(2 * np.pi * 60 * t) + 0.03 * np.sin(2 * np.pi * 120 * t)
+    return (x + hum) * (0.85 + 0.15 * np.sin(2 * np.pi * 7.3 * t) ** 2)
 def thunder():
     d = 4.5; t = _t(d); crack = _hp(_noise(0.4), 800) * np.exp(-8 * _t(0.4))
     rum = _lp(_noise(d), 160) * (np.exp(-0.7 * t) * (1 + 0.6 * np.sin(2 * np.pi * 0.9 * t) ** 2))
@@ -679,6 +683,7 @@ CATALOG = [  # (khóa, tên tiếng Việt, nhóm, mô tả)
     ("fox", "cao_keu", "Động vật", "cáo kêu ăng ẳng"),
     ("wind", "gio", "Tiếng nền", "gió thổi (lặp được)"),
     ("rain", "mua", "Tiếng nền", "mưa rơi (lặp được)"),
+    ("tv_static", "nhieu_tivi", "Tiếng nền", "tivi mất sóng rè rè (lặp được)"),
     ("thunder", "sam", "Tiếng nền", "sấm"),
     ("birds_morning", "buoi_sang", "Tiếng nền", "buổi sáng chim hót"),
     ("night_ambience", "dem", "Tiếng nền", "ban đêm dế kêu"),

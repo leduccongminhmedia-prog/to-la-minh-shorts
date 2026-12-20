@@ -68,9 +68,9 @@ def _anh_chu(text, w=600, h=300, bg=(30, 30, 34), fg=(255, 255, 255), font="Inte
     return a
 
 
-def _man_hinh(kieu="troi", w=480, h=270, chu=None):
-    """Ảnh màn hình (tivi, laptop, ATM): troi | tin_tuc | xanh | game."""
-    key = ("mh", kieu, w, h, chu)
+def _man_hinh(kieu="troi", w=480, h=270, chu=None, seed=0):
+    """Ảnh màn hình (tivi, laptop, ATM): troi | tin_tuc | xanh | game | nhieu (nhiễu sóng, seed đổi hạt) | chu_do (nền đen, chữ đỏ to)."""
+    key = ("mh", kieu, w, h, chu, seed)
     if key in _DC: return _DC[key]
     im = Image.new("RGBA", (w, h), (0, 0, 0, 255)); d = ImageDraw.Draw(im)
     if kieu == "troi":
@@ -80,6 +80,25 @@ def _man_hinh(kieu="troi", w=480, h=270, chu=None):
     elif kieu == "tin_tuc":
         d.rectangle((0, 0, w, h), fill=(20, 40, 90, 255)); d.rectangle((0, h * 0.72, w, h), fill=(200, 30, 40, 255))
         d.ellipse((w * 0.36, h * 0.12, w * 0.64, h * 0.62), fill=(234, 190, 150, 255))
+    elif kieu == "nhieu":                                     # nhiễu sóng trắng đen kiểu tivi mất tín hiệu
+        rng = np.random.default_rng(seed)
+        n = rng.integers(40, 235, (h // 3 + 1, w // 3 + 1)).astype(np.uint8)
+        n = (n.astype(np.int16) + rng.integers(-30, 30, (h // 3 + 1, 1))).clip(0, 255).astype(np.uint8)   # vệt ngang
+        g = np.repeat(np.repeat(n, 3, 0), 3, 1)[:h, :w]
+        im = Image.fromarray(np.dstack([g, g, (g * 1.04).clip(0, 255).astype(np.uint8), np.full_like(g, 255)]), "RGBA"); d = ImageDraw.Draw(im)
+    elif kieu == "chu_do":                                    # nền đen, chữ đỏ (tin nhắn rùng rợn trên màn hình)
+        d.rectangle((0, 0, w, h), fill=(6, 4, 6, 255))
+        if chu:
+            lines = chu.split("\n"); fs = int(h * 0.7 / len(lines))
+            while fs > 10:
+                f = ImageFont.truetype(FD + "InterDisplay-Black.otf", fs)
+                if max(f.getlength(l) for l in lines) < w * 0.86: break
+                fs -= 2
+            for i, l in enumerate(lines):
+                d.text((w / 2, h / 2 + (i - (len(lines) - 1) / 2) * fs * 1.1), l, font=f, fill=(235, 30, 36, 255), anchor="mm")
+        a = np.array(im); _DC[key] = a
+        import kiem_hinh; kiem_hinh.dang_ky_chu(a, chu or "")
+        return a
     elif kieu == "game":
         d.rectangle((0, 0, w, h), fill=(30, 20, 60, 255))
         for i in range(8): d.rectangle((i * w / 8 + 6, h * 0.7, i * w / 8 + w / 8 - 6, h), fill=(80 + 20 * i, 200, 120, 255))
@@ -107,8 +126,9 @@ def sofa(x, z, yaw=0.0, y=0.0, s=1.0, mau=(70, 92, 140)):
     return K.out
 
 
-def tivi(x, z, yaw=0.0, y=0.0, s=1.0, bat=True, man="troi", chu=None, ke=True):
-    """Tivi trên kệ. bat: bật (màn sáng). man: troi | tin_tuc | game | xanh; chu: chữ trên màn (tin tức)."""
+def tivi(x, z, yaw=0.0, y=0.0, s=1.0, bat=True, man="troi", chu=None, ke=True, seed=0, sang=0.75, den=None):
+    """Tivi trên kệ. bat: bật (màn sáng). man: troi | tin_tuc | game | xanh | nhieu | chu_do; chu: chữ trên màn; seed: hạt nhiễu.
+    sang: độ phát sáng màn; den=(màu, tầm, độ sáng): màn hắt ánh sáng ra phòng (cảnh đêm)."""
     K = _K(x, z, yaw, y, s); y0 = 0.0
     if ke:
         K((0, 0.8, 0), (5.6, 1.6, 1.6), GO, mat="WoodPlanks", bevel=0.04)
@@ -117,7 +137,8 @@ def tivi(x, z, yaw=0.0, y=0.0, s=1.0, bat=True, man="troi", chu=None, ke=True):
     K((0, y0 + 0.08, 0), (1.4, 0.16, 0.8), DEN, mat="Metal")
     K((0, y0 + 0.45, -0.1), (0.3, 0.7, 0.2), DEN, mat="Metal")
     K((0, y0 + 2.2, 0), (4.9, 2.9, 0.25), (20, 20, 24), shape="rbox", rad=0.06, mat="Plastic")
-    if bat: K((0, y0 + 2.2, 0.13), (4.6, 2.6, 0.03), (255, 255, 255), mat="SmoothPlastic", decal=_man_hinh(man, chu=chu), emissive=0.75)
+    if bat: K((0, y0 + 2.2, 0.13), (4.6, 2.6, 0.03), (255, 255, 255), mat="SmoothPlastic", decal=_man_hinh(man, chu=chu, seed=seed), emissive=sang,
+              **({"light": den} if den else {}))
     else: K((0, y0 + 2.2, 0.13), (4.6, 2.6, 0.03), (12, 14, 18), mat="Glass")
     return K.out
 

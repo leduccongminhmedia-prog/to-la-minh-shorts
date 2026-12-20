@@ -101,7 +101,7 @@ def kiem_tap(SHOTS, START, FPS=30, SFX=None):
         ten_am.setdefault("roi", set()).add("nga"); ten_am.setdefault("chay_bo", set()).add("buoc")
         ten_am.setdefault("nhun", set()).add("tiep_dat"); ten_am.setdefault("dam", set()).add("nga")
         for e in SFX:
-            T, nm = float(e[0]), e[1]
+            T, nm = (float(e["t"]), e["ten"]) if isinstance(e, dict) else (float(e[0]), e[1])     # dict = tiếng nền (sfx.mix)
             if nm not in ten_am: continue
             k = max(i for i in range(N) if START[i] <= T + 1e-6) if T >= 0 else 0
             cand = [(abs(T - a), a, lo) for a, lo, kk in su if lo in ten_am[nm] and abs(T - a) < 0.35]
