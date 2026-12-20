@@ -28,7 +28,7 @@ CHE_DO = {
         ngon_ngu="en",
         toc_giong=1.0,                  # giọng tiếng Anh giữ tốc độ gốc (chậm, trầm hợp không khí rùng rợn)
         toc_nhac=1.0,
-        nhac=os.path.join(HERE, "assets", "nhac_kinh_di.flac"),   # nhạc tự làm (lam_nhac_kinh_di.py), không dính bản quyền
+        nhac=os.path.join(HERE, "assets", "numbers.mp3"),         # người dùng chọn: châu Âu cũng dùng nhạc Numbers (tốc độ gốc)
         mo_dau=["In this town,", "In this world,", "In this house,", "In this school,", "In this city,"],
         anh_sang="night",
     ),
