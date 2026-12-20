@@ -49,7 +49,7 @@ DO_DEN = ((255, 70, 66), 28, 2.4)                                      # ánh ch
 # ============================================================== PHÒNG KHÁCH (tối, chỉ ánh tivi + ánh trăng)
 # mở về +z; tường sau z = -17 (tivi, cửa sổ, ổ cắm), tường trước z = +17 có khung cửa ra hành lang tối
 TVX, TVZ = -2.0, -16.0                         # tivi sát tường sau, quay mặt về +z
-O_CAM = (0.35, 1.72, -15.55)                   # ổ điện nằm trên mặt kệ tivi, mép phải
+O_CAM = (2.2, 2.66, -15.9)                     # ổ điện nằm trên tủ nhỏ cạnh kệ tivi
 CUA_SO = (7.5, 5.6, -16.85)                    # cửa sổ tường sau
 CUA_X, CUA_Z = -2.0, 17.0                      # khung cửa ra hành lang (tường trước)
 TUONG = (80, 120, 116); TUONG2 = (72, 110, 106)
@@ -65,7 +65,8 @@ def _phong():
           Part((CUA_X + 6, 5, CUA_Z + 4.5), (0.5, 10, 9), (18, 18, 22))]   # hành lang tối sau khung cửa
     P += dc.sofa(-2.0, 2.0, yaw=180, mau=(150, 70, 58))
     P += bando.tham(-2.0, -6.0, 11, 8, (120, 92, 140))
-    P += [Part(O_CAM, (1.0, 0.18, 0.5), (236, 236, 230), mat="SmoothPlastic"), Part((O_CAM[0] + 0.25, O_CAM[1] + 0.1, O_CAM[2]), (0.15, 0.05, 0.15), (230, 60, 50), emissive=0.8)]
+    P += [Part((2.2, 1.3, -16.25), (1.9, 2.6, 1.3), (150, 104, 66), mat="WoodPlanks"), Part((2.2, 1.3, -15.59), (1.5, 2.1, 0.04), (120, 82, 52), mat="Wood")]   # tủ nhỏ
+    P += [Part(O_CAM, (1.2, 0.14, 0.4), (236, 236, 230), mat="SmoothPlastic"), Part((O_CAM[0] + 0.45, O_CAM[1] + 0.08, O_CAM[2]), (0.12, 0.04, 0.12), (230, 60, 50), emissive=0.8)]
     P += bando.chau_cay(11.0, -15.0) + bando.ke_sach(-10.5, -14.5, yaw=90)
     P += [Part((4.0, 7.5, -4.0), (0.1, 0.1, 0.1), (0, 0, 0), shadow=False, light=((120, 140, 210), 34, 0.9))]      # ánh trăng qua cửa sổ (fill)
     return P
@@ -89,15 +90,16 @@ def tv(T, bat=True, man="nhieu", chu=None, sang=0.9, den="auto", decal=None):
 
 def day_cam(cam_vao=True):
     """Phích cắm trên ổ điện (cắm) hoặc rơi trên sàn (rút)."""
-    if cam_vao: return [Part((O_CAM[0] - 0.2, O_CAM[1] + 0.2, O_CAM[2]), (0.3, 0.28, 0.3), (30, 30, 34), mat="Plastic")]
-    return [Part((O_CAM[0] + 0.6, 0.15, O_CAM[2] + 1.3), (0.35, 0.3, 0.45), (30, 30, 34), mat="Plastic"),
-            Part((O_CAM[0] + 0.1, 0.06, O_CAM[2] + 0.6), (0.1, 0.1, 1.2), (25, 25, 28), mat="Rubber")]
+    if cam_vao: return [Part((O_CAM[0] - 0.15, O_CAM[1] + 0.2, O_CAM[2]), (0.32, 0.28, 0.32), (30, 30, 34), mat="Plastic"),
+                        Part(((O_CAM[0] - 0.3 + TVX + 1.5) / 2, O_CAM[1] + 0.12, O_CAM[2] - 0.1), (O_CAM[0] - 0.3 - TVX - 1.5, 0.08, 0.08), (25, 25, 28), mat="Rubber")]
+    return [Part((O_CAM[0] + 0.5, 0.15, O_CAM[2] + 1.0), (0.35, 0.3, 0.45), (30, 30, 34), mat="Plastic"),
+            Part((O_CAM[0] + 0.2, 0.06, O_CAM[2] + 0.5), (0.1, 0.1, 0.9), (25, 25, 28), mat="Rubber")]
 
 DIEN_TV = (TVX, 3.8, TVZ)                       # điểm nhìn vào màn hình
 M_TV = (-6.6, 0.0, -12.5)                       # Minh đứng cạnh tivi
 M_GIUA = (-2.0, 0.0, -9.5)                      # Minh giữa phòng, nhìn tivi
-M_O = (1.9, 0.0, -14.0)                         # Minh ở ổ điện
-YAW_O = float(np.degrees(np.arctan2(O_CAM[0] - M_O[0], O_CAM[2] - M_O[2])))
+M_O = (3.4, 0.0, -14.3)                         # Minh ở ổ điện (đứng chéo trước tủ)
+YAW_O = -135.0
 M_CUA_SO = (5.6, 0.0, -14.3)                    # Minh ở cửa sổ
 B_NGOAI = (2.6, 0.0, -12.6)                     # bà đứng cạnh tivi
 YAW_TV = 180.0
@@ -174,6 +176,8 @@ def c_minh(base, ten, yaw, lich, bat=True, sang_ngoai=True, man="nhieu", chu=Non
                   chu=chu(t) if callable(chu) else chu, cam_vao=cam_vao(t) if callable(cam_vao) else cam_vao)
         P += _minh(base, ten, t, T, yaw(t) if callable(yaw) else yaw, an, lich, **k2)
         if extra: P += extra(t, T)
+        if base is not None and np.hypot(base[0] - M_O[0], base[2] - M_O[2]) < 0.5:   # ở ổ điện: đèn phụ để mặt không tối
+            P += [Part((M_O[0] + 3.0, 5.0, M_O[2] + 1.5), (0.1, 0.1, 0.1), (0, 0, 0), shadow=False, light=((150, 165, 220), 9, 2.2))]
         return P, PHONG_TOI, dict(dof=dof, ground=None), an
     return b
 
@@ -200,7 +204,7 @@ def c_dong_ho(t, T):                                  # cận đồng hồ tư�
     return phong(T, bat=False, sang_ngoai=True), PHONG_TOI, dict(dof=0.4, ground=None), {}
 
 def c_tv_chu(t, T):                                   # cận màn hình: nhiễu tắt, hiện chữ
-    chu = t > 0.75
+    chu = t > 1.2
     return phong(T, man="chu_do" if chu else "nhieu", chu="TURN\nAROUND" if chu else None), PHONG_TOI, dict(dof=0.3, ground=None), {}
 
 def c_tv_nhieu(t, T):
@@ -257,15 +261,16 @@ SHOTS = [
       c_minh(M_TV, "dung_tho", 35, [(0, "worried")], **{}), loi="In this town, every TV must stay on all night."),
     S(2.6, MayCo((-22, 6, -5), (0, 4, -30), troi=(2.4, 0, 0)), c_pho(True), loi="Every house. Every window. All night long."),
     S(2.8, MayCo((8, 4.5, -12), (6, 3.6, -28), troi=(-0.5, 0, -0.8)), c_pho(True, dof=0.4), loi="Nobody turns them off. Nobody even talks about it."),
-    S(2.8, C.Canh("trung_canh", (0, 0, -10.6), huong=0, goc=0, kieu="truot_phai", span=8.5),
-      ba_va_minh(("dung_tho", "suy_nghi", 0.4), [(0, "neutral")], "dung_tho", [(0, "smile")], yaw_b=-80, yaw_m=60, nhin_b=DIEN_TV, nhin_m=(1.8, 4.6, -12)),
+    S(2.8, C.Canh("trung_canh", (0.3, 0, -11.0), huong=-60, goc=0, kieu="truot_phai", span=10.5),
+      ba_va_minh(("dung_tho", "suy_nghi", 0.4), [(0, "neutral")], "dung_tho", [(0, "smile")], yaw_b=-100, yaw_m=-20, nhin_m=(2.6, 4.6, -12.6),
+                 m_base=(-3.0, 0.0, -13.2)),
       loi="My grandma checks ours every night before bed."),
     S(2.2, C.Canh("can_trung", B_NGOAI, huong=-120, goc=25, kieu="day_vao"),
       ba_va_minh("dung_tho", [(0, "neutral"), (0.8, "doubt")], "dung_tho", [(0, "smile")], yaw_b=-120, yaw_m=60), loi="She always says the same thing."),
     S(2.8, C.Canh("can_trung", B_NGOAI, huong=-110, goc=-15, kieu="giat", giat_luc=0.5, giat_manh=0.14),
       ba_va_minh("chi_tay", [(0, "glare")], "dung_tho", [(0, "nervous")], yaw_b=-110, yaw_m=60), loi="As long as the screen is on, they think someone is watching."),
     S(2.4, C.Canh("trung_canh", M_GIUA, huong=60, goc=-30, kieu="day_vao"),
-      ba_va_minh("dung_tho", [(0, "neutral")], ("dung_tho", "suy_nghi", 0.3), [(0, "confused"), (1.2, "thinking")], yaw_b=-120, yaw_m=60),
+      ba_va_minh("dung_tho", [(0, "neutral")], ("dung_tho", "gai_dau", 0.3), [(0, "confused"), (1.4, "doubt")], yaw_b=-120, yaw_m=60),
       loi="Who are they? She never answered."),
     S(2.6, MayCo((30, 6, -6), (42, 4, -30), troi=(1.2, 0, -0.6)), c_pho(True), loi="Last winter, the Millers' TV broke."),
     S(2.6, MayCo((44, 4, -18), (42, 2.8, -28), troi=(0, 0, -1.0)), c_pho(True, dof=0.5), loi="In the morning, their house was empty."),
@@ -282,16 +287,16 @@ SHOTS = [
       c_minh(M_GIUA, "up_mat", YAW_TV, [(0, "annoyed")]), loi="Buzzing. Hissing. All night."),
     S(2.6, C.Canh("trung_canh", M_GIUA, huong=200, goc=0, kieu="giat", giat_luc=0.4, giat_manh=0.16),
       c_minh(M_GIUA, ("dung_tho", "gian_dam_chan", 0.3), YAW_TV + 30, [(0, "annoyed"), (0.5, "furious")]), loi="I just wanted one quiet minute."),
-    S(2.6, C.Canh("trung_canh", M_O, huong=YAW_O + 60, goc=20, kieu="truot_phai", span=6.5),
-      c_minh(M_O, ("dung_tho", "suy_nghi", 0.2), YAW_O + 60, [(0, "thinking"), (1.4, "evil")], look_at=O_CAM), loi="Just one minute. What could happen?"),
-    S(2.0, C.Canh("trung_canh", M_O, huong=YAW_O, goc=80, kieu="day_vao", span=6.2, diem=(1.0, 3.6, -14.6)),
-      c_minh(M_O, ("dung_tho", "keo", 1.0), YAW_O, [(0, "determined"), (1.05, "surprised")], bat=_truoc(1.0),
-             them_fn=lambda t: cd.tay_toi((O_CAM[0] - 0.2, O_CAM[1] + 0.25, O_CAM[2]), ben="R") if t < 1.0 else {}),
-      lambda im, cam, t, T, an: hu.chop_trang(im, t - 1.0, dai=0.1, manh=0.4), loi="So I pulled the plug."),
+    S(2.6, C.Canh("trung_canh", M_O, huong=110, goc=-10, kieu="truot_phai", span=6.5),
+      c_minh(M_O, ("dung_tho", "suy_nghi", 0.6), 110, [(0, "thinking"), (1.4, "evil")]), loi="Just one minute. What could happen?"),
+    S(2.0, MayCo((-2.6, 5.0, -13.4), (3.0, 3.7, -15.0), troi=(0.2, 0, 0)),
+      c_minh(M_O, ("dung_tho", "keo", 1.3), YAW_O, [(0, "determined"), (1.35, "surprised")], bat=_truoc(1.3), cam_vao=_truoc(1.3),
+             them_fn=lambda t: cd.tay_toi((O_CAM[0] - 0.2, O_CAM[1] + 0.25, O_CAM[2]), ben="R") if t < 1.3 else {}),
+      lambda im, cam, t, T, an: hu.chop_trang(im, t - 1.3, dai=0.1, manh=0.4), loi="So I pulled the plug."),
     S(2.0, C.Canh("can_trung", M_O, huong=YAW_O + 140, goc=-15, kieu="day_vao"),
       c_minh(M_O, "dung_tho", YAW_O + 140, [(0, "relieved")], bat=False), loi="Silence. Finally."),
     S(2.0, MayCo((-7.2, 6.6, -12.5), (-8.0, 7.0, -16.85), troi=(0, 0, -0.7)), c_dong_ho, loi="Ten seconds. Twenty."),
-    S(2.8, MayCo((16, 8, 8), (-6, 4, -30), troi=(-2.2, 0, 0)), c_pho(_truoc(1.0)), loi="Then every TV in town went dark."),
+    S(2.8, MayCo((16, 8, 8), (-6, 4, -30), troi=(-2.2, 0, 0)), c_pho(_truoc(1.5)), loi="Then every TV in town went dark."),
     S(2.4, MayCo((-30, 5, -6), (-6, 3, -24), troi=(1.5, 0, 0)), c_pho(False), loi="Not just mine. Every single one."),
     S(2.2, C.Canh("trung_canh", M_CUA_SO, huong=25, goc=-30, kieu="giat", giat_luc=0.6, giat_manh=0.2),
       c_minh(M_CUA_SO, ("dung_tho", "giat_minh", 0.6), 25, [(0, "confused"), (0.6, "shocked")], bat=False, sang_ngoai=_truoc(0.3),
@@ -305,7 +310,7 @@ SHOTS = [
     S(3.0, MayCo((-24, 4, -2), (-30, 6, -20), troi=(0.6, 0, 0)), c_pho(False, quai=True), loi="It stopped at every house. Looking."),
     S(2.2, MayCo((-10, 3, -4), (-20, 5, -15), troi=(-0.6, 0, 0)), c_pho(False, quai=True), loi="Then it moved on."),
     S(2.6, C.Canh("can_trung", M_CUA_SO, huong=40, goc=-20, kieu="day_vao"),
-      c_minh(M_CUA_SO, "run_so", 25, [(0, "terrified")], bat=False, sang_ngoai=False, look_at=(CUA_SO[0] + 1, 5.0, CUA_SO[2])),
+      c_minh(M_CUA_SO, "run_so", 25, [(0, "terrified")], bat=False, sang_ngoai=False),
       loi="Grandma's words came back to me."),
     S(2.4, C.Canh("can_mat", B_NGOAI, huong=-110, goc=-10, kieu="day_vao"),
       ba_va_minh("chi_tay", [(0, "glare")], "dung_tho", [(0, "nervous")], yaw_b=-110, yaw_m=60),
@@ -323,7 +328,7 @@ SHOTS = [
     S(2.4, MayCo((7.5, 10.5, -25.5), (6.0, 5.0, -15.0), troi=(0, -0.1, 0.1)), c_pho(False), loi="When I looked outside, it was gone."),
     S(2.4, C.Canh("trung_canh", M_GIUA, huong=170, goc=25, kieu="day_vao"),
       c_minh(M_GIUA, "cuoi_rung_vai", YAW_TV, [(0, "awkward")], sang_ngoai=False), loi="I laughed. Grandma was right."),
-    S(2.0, MayCo((TVX + 1.5, 4.0, TVZ + 6.5), (TVX, 2.9, TVZ), troi=(-0.4, 0, -0.9)), c_tv_chu, loi="Then the static stopped."),
+    S(2.0, MayCo((TVX + 1.5, 4.0, TVZ + 6.5), (TVX, 2.2, TVZ), troi=(-0.4, 0, -0.9)), c_tv_chu, loi="Then the static stopped."),
     S(2.4, C.Canh("can_mat", M_GIUA, huong=180, goc=8, kieu="day_vao"),
       c_minh(M_GIUA, "run_so", YAW_TV, [(0, "terrified")], man="chu_do", chu="TURN\nAROUND", sang_ngoai=False, look_at=DIEN_TV),
       loi="The screen said: turn around."),
@@ -346,14 +351,18 @@ SHOTS = [
     S(3.0, MayCo((TVX + 0.5, 4.1, TVZ + 4.6), DIEN_TV, troi=(-0.1, 0, -0.6)), c_tv_truc_tiep(True, minh_that=False),
       loi="And something standing right behind me."),
 ]
+# độ dài cảnh khớp giọng thật (giong/ep1_giong.mp3: mỗi cảnh bắt đầu 0,2 giây trước câu của nó, thêm lặng ở các nhịp rợn)
+DAI_GIONG = [3.88, 3.51, 3.48, 2.71, 2.07, 3.58, 2.98, 2.66, 2.8, 1.99, 1.82, 2.88, 2.72, 2.28, 2.18, 2.49, 2.59, 2.53, 2.95, 3.39, 2.98, 2.82, 2.38, 2.0, 2.13, 2.9, 1.99, 2.06, 2.39, 1.83, 3.11, 2.47, 1.36, 2.18, 2.33, 2.47, 2.2, 2.62, 1.92, 2.98, 2.59, 1.79, 1.72, 1.95, 3.26, 2.04, 3.56]
+assert len(DAI_GIONG) == len(SHOTS)
+SHOTS = [(d,) + s[1:] for d, s in zip(DAI_GIONG, SHOTS)]
 N = len(SHOTS)
 START = [sum(s[0] for s in SHOTS[:k]) for k in range(N + 1)]; DUR = START[N]
 
 # lộ trình quái vật theo mốc cảnh (cảnh 23 = chỉ số 22)
 _x_nhin = -30.0; _x_nha = 6.0
-_T_toi_nhin = START[25] + 0.2                       # tới nhà x = -30 ngay đầu cảnh "dừng ở mọi nhà"
+_T_toi_nhin = START[25]                       # tới nhà x = -30 ngay đầu cảnh "dừng ở mọi nhà"
 _T_di_tiep = START[26]                              # đi tiếp
-_T_toi_nha = START[29] + 0.3                        # tới trước nhà Minh
+_T_toi_nha = START[30]                        # tới trước nhà Minh
 LO_TRINH = [(START[22], _T_toi_nhin, "di", _x_nhin - Q_V * (_T_toi_nhin - START[22])),
             (_T_toi_nhin, _T_di_tiep, "nhin", _x_nhin),
             (_T_di_tiep, _T_toi_nha, "di", _x_nhin),
@@ -377,11 +386,14 @@ def Q_MAT_T(t, k):
     a = {}; quai_pho(START[k] + t, an=a); return a.get("mat", Q_MAT)
 
 # Minh chạy tới ổ điện (cảnh 31): tính điểm xuất phát lùi theo hướng chạy
-_tien = cd.dong("chay_tron", 1.2)["_tien"]
-B_CHAY = (M_O[0] - np.sin(np.radians(YAW_O)) * _tien, 0.0, M_O[2] - np.cos(np.radians(YAW_O)) * _tien)
-SHOTS[31] = S(SHOTS[31][0], C.Canh("toan_than", M_O, huong=-150, goc=100, kieu="truot_trai", span=11),
-              c_minh(B_CHAY, ("chay_tron", "dung_tho", 1.2), YAW_O, [(0, "panic"), (1.5, "terrified")], bat=_sau(1.75), sang_ngoai=False,
-                     cam_vao=_sau(1.7), them_fn=lambda t: cd.tay_toi((O_CAM[0] - 0.2, O_CAM[1] + 0.25, O_CAM[2]), ben="R") if 1.3 < t < 1.9 else {}),
+_a0, _a1 = {}, {}
+cd.minh_dong((0, 0, 0), ("chay_tron", "dung_tho", 0.4), 0.0, yaw=-90, toc=0.7, anchors=_a0)
+cd.minh_dong((0, 0, 0), ("chay_tron", "dung_tho", 0.4), 2.4, yaw=-90, toc=0.7, anchors=_a1)
+B_CHAY = (M_O[0] + float(_a0["hip"][0] - _a1["hip"][0]), 0.0, M_O[2])   # chạy từ phía cửa sổ (+x) về ổ điện, dừng đúng chỗ
+SHOTS[31] = S(SHOTS[31][0], MayCo((-1.8, 4.9, -10.2), (4.2, 3.4, -14.6), troi=(0.4, 0, 0)),
+              c_minh(B_CHAY, ("chay_tron", "dung_tho", 0.4), -90, [(0, "panic"), (1.5, "terrified")], toc=0.7, bat=_sau(1.75),
+                     extra=lambda t, T: [Part((1.0, 5.5, -11.0), (0.1, 0.1, 0.1), (0, 0, 0), shadow=False, light=((150, 165, 220), 16, 3.0))], sang_ngoai=False,
+                     cam_vao=_sau(1.7), them_fn=lambda t: cd.tay_toi((O_CAM[0] - 0.2, O_CAM[1] + 0.25, O_CAM[2]), ben="L") if 1.2 < t < 1.9 else {}),
               None, SHOTS[31][4])
 
 def at(k, t, name, db=0, *rest): return (START[k] + t, name, db) + rest
@@ -389,19 +401,19 @@ def nen(k0, k1, name, db, t0=0.0, t1=0.0): return dict(t=START[k0] + t0, ten=nam
 SFX = [nen(0, 16, "tv_static", -16, 0, 1.0), nen(0, 19, "night_ambience", -22),
        at(1, 0.0, "whoosh_low", -12), at(5, 0.5, "suspense", -12), at(7, 0.0, "wind", -14), at(8, 0.4, "door_creak", -8),
        at(9, 0.3, "horror_sting", -12), at(12, 0.6, "glitch", -14), at(15, 0.0, "suspense", -14),
-       at(16, 1.0, "power_down", -6), at(16, 1.02, "click", -4),
+       at(16, 1.3, "power_down", -6), at(16, 1.32, "click", -4),
        nen(18, 19, "clock_tick", -10),
-       at(19, 1.0, "power_down", -4), at(19, 1.05, "horror_sting", -8), nen(19, 31, "wind", -20, 1.0, 0),
+       at(19, 1.5, "power_down", -4), at(19, 1.55, "horror_sting", -8), nen(19, 31, "wind", -20, 1.5, 0),
        at(21, 0.55, "glitch", -6), at(21, 0.65, "heartbeat", -8),
        nen(21, 31, "tv_static", -18, 0.6, 0), at(23, 0.2, "growl", -14), at(24, 0.8, "dun_dun", -6),
        at(25, 0.6, "suspense", -12), at(27, 0.0, "heartbeat", -8), at(28, 0.0, "reverse_cymbal", -10),
        at(29, 0.3, "suspense", -10), at(30, 1.0, "horror_sting", -6),
-       at(31, 1.7, "click", -4), nen(31, 36, "tv_static", -14, 1.75, 0.75), at(34, 0.0, "wind", -16),
-       at(36, 0.75, "tape_stop", -6), at(36, 0.78, "horror_sting", -6), at(37, 0.0, "heartbeat", -6), at(38, 0.0, "heartbeat", -4),
+       at(31, 1.7, "click", -4), nen(31, 36, "tv_static", -14, 1.75, 1.2), at(34, 0.0, "wind", -16),
+       at(36, 1.2, "tape_stop", -6), at(36, 1.23, "horror_sting", -6), at(37, 0.0, "heartbeat", -6), at(38, 0.0, "heartbeat", -4),
        at(39, 0.4, "door_creak", -12), at(41, 0.8, "rewind", -14), nen(42, 43, "tv_static", -16, 0.5, 0.0),
        at(43, 0.0, "glitch", -8), at(45, 0.3, "suspense", -10), at(46, 0.6, "horror_sting", -2), at(46, 0.6, "glitch", -6)] \
-    + cd.am_thanh(START[16] + 1.0, "keo", dai=1.0, db=-10) \
-    + cd.am_thanh(START[31], "chay_tron", dai=1.2, db=-8)
+    + cd.am_thanh(START[16] + 1.3, "keo", dai=1.0, db=-10) \
+    + cd.am_thanh(START[31], "chay_tron", dai=0.6, toc=0.7, db=-8)
 
 
 def frame(k, t, subs=None, khung=None):
@@ -424,7 +436,7 @@ def frame(k, t, subs=None, khung=None):
 
 def loi_doc(out=None):
     """In / ghi loi_doc.txt: số | giây → giây | lời."""
-    lines = [f"{k + 1} | {START[k]:.1f} → {START[k + 1]:.1f} | {SHOTS[k][4]}" for k in range(N) if SHOTS[k][4]]
+    lines = [f"{k + 1:02d} | {START[k] + (0.15 if k else 0):6.2f} → {START[k + 1]:6.2f} | {SHOTS[k][4]}" for k in range(N) if SHOTS[k][4]]
     txt = "\n".join(lines)
     if out: open(out, "w", encoding="utf-8").write(txt + "\n")
     return txt
